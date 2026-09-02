@@ -181,6 +181,13 @@ fallback, and population round-trips through SVG, PPTX, PNG metadata, and PNG
 low bits. CI runs the complete suite and package build on Python 3.11, the
 supported floor, as well as Python 3.13.
 
+Forgejo is the canonical repository. Releases start from an annotated tag on
+Forgejo `main`; a guarded bridge mirrors only that main tip and tag to the
+GitHub release-only downstream, where Trusted Publishing promotes the built
+wheel and source distribution to PyPI. See
+[`docs/release_process.md`](docs/release_process.md) for the exact procedure
+and fail-closed checks.
+
 ## Scope
 
 Version 0.3 is intentionally breaking. It retains the five deliverables plus
