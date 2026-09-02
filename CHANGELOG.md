@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.2
+
+- Make the NUC Forgejo repository canonical for release commits and annotated
+  tags.
+- Add a guarded release bridge that fast-forwards only GitHub `main` and the
+  immutable release tag, then lets the existing GitHub OIDC publisher promote
+  the verified artifacts to PyPI.
+- Retain GitHub as the public release/code downstream and Pages host while
+  keeping all release authority on Forgejo.
+
 ## 0.3.1
 
 - Recast the deployed 21-image corpus as a ledger-backed artifact study with

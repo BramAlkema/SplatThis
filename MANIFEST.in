@@ -1,3 +1,4 @@
 include LICENSE README.md README_PYPI.md CHANGELOG.md
+include docs/release_process.md scripts/release_mirror.py
 recursive-include tests/assets *.png
 recursive-include src/splatthis/templates *.xml
