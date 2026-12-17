@@ -2,752 +2,266 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Portable 2D Gaussian Splats Across Document Renderers — corpus study</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SplatThis · Fast mode gallery</title>
+<meta name="description" content="Compare 500 and 2,000 editable ellipses across 21 images. Explore CSS-only HTML, SVG, PowerPoint, EuroOffice and EPUB exports.">
 <style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: #0e0e10; color: #eaeaea; font-family: Charter, "Bitstream Charter", Georgia, serif; }
-  main { max-width: 1680px; margin: 0 auto; padding: 48px 24px 80px; }
-  .paper { max-width: 960px; margin: 0 auto 64px; }
-  .eyebrow { color: #9c9ca5; font: 12px/1.4 ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; }
-  h1 { font-size: clamp(34px, 5vw, 58px); line-height: 1.04; margin: 12px 0 12px; letter-spacing: -0.035em; }
-  h2 { font-size: 24px; line-height: 1.2; margin: 42px 0 12px; letter-spacing: -0.015em; }
-  .byline { color: #b9b9c2; margin: 0 0 36px; }
-  p, li { line-height: 1.62; color: #d5d5dd; max-width: 78ch; }
-  a { color: #6fa8ff; }
-  .note { color: #9c9ca5; font-size: 13px; }
-  .abstract { border: 1px solid #323238; border-width: 1px 0; padding: 5px 0 18px; }
-  .abstract h2 { font-size: 18px; margin-top: 18px; }
-  .study-nav { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 20px 0 0; font: 12px/1.5 ui-monospace, monospace; }
-  .study-nav a { color: #aaaab4; text-decoration: none; }
-  .table-wrap { overflow-x: auto; margin: 18px 0 8px; }
-  table { width: 100%; border-collapse: collapse; font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
-  th, td { padding: 9px 10px; border-bottom: 1px solid #303036; text-align: right; vertical-align: top; white-space: nowrap; }
-  th { color: #b9b9c2; font-weight: 600; }
-  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
-  .findings { padding-left: 22px; }
-  .findings li { margin: 8px 0; }
-  .appendix-intro { max-width: 960px; margin: 0 auto 28px; }
-  .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 24px 0; }
-  .row figure { background: #1a1a1d; border-radius: 8px; padding: 9px; margin: 0; border: 1px solid #2a2a2e; }
-  .row img { width: 100%; height: auto; display: block; border-radius: 4px; }
-  .row figcaption { color: #9c9ca5; font-size: 11px; line-height: 1.5; margin-top: 7px; font-family: ui-monospace, monospace; }
-  .row figcaption strong { color: #eaeaea; }
-  h3.img { font-size: 17px; margin: 40px 0 0; font-family: ui-monospace, monospace; }
-  h3.img span { color: #9c9ca5; font-weight: 400; font-size: 13px; }
-  .fitframe { position: relative; overflow: hidden; border-radius: 4px; }
-  .fitframe iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
-  @media (max-width: 1100px) { .row { grid-template-columns: repeat(2, 1fr); } }
+*{box-sizing:border-box}
+:root{--ink:#172a2c;--paper:#f8f8f4;--rule:#d8e0de;--muted:#516567;--green:#006454;--pale:#e1f3eb}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.5 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--green);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+button,input,select{font:inherit;color:inherit;cursor:pointer}
+button{border:0;background:transparent}
+:focus-visible{outline:3px solid #e46725;outline-offset:3px}
+.top,main,footer{max-width:1190px;margin:auto;padding:0 28px}
+header{border-bottom:1px solid var(--rule)}
+.top,.brand,nav,.headline,.pick,.controls,.summary,.chapter{display:flex;align-items:center;gap:12px}
+.top,.headline,.controls{justify-content:space-between}
+.top{min-height:68px}
+.brand{font-size:21px;font-weight:780;letter-spacing:-.8px;gap:9px}
+.brand small{font-size:12px;letter-spacing:.03em;color:var(--green);background:var(--pale);border-radius:5px;padding:3px 6px}
+nav{gap:24px;font-size:14px;font-weight:550}
+nav a,.pick a{color:var(--ink);text-decoration:none}
+nav a:hover,.pick a:hover{text-decoration:underline}
+.headline{margin:26px 0 17px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,3.8vw,42px);line-height:1.1;letter-spacing:-.05em}
+h2{font-size:23px;letter-spacing:-.035em;line-height:1.25}
+.summary{gap:20px;font-size:14px;color:var(--muted)}
+.summary strong{font-size:18px;color:var(--ink);letter-spacing:-.03em}
+#strip{display:grid;grid-template-columns:repeat(21,minmax(44px,1fr));gap:7px;overflow-x:auto;padding:5px;margin:0 -5px;scrollbar-width:thin}
+.thumb{position:relative;display:block;aspect-ratio:1;overflow:hidden;border-radius:8px;background:#d9e3de;opacity:.76}
+.thumb:hover,.thumb[aria-current]{opacity:1}
+.thumb[aria-current]{outline:3px solid var(--green);outline-offset:2px}
+.thumb img{width:100%;height:100%;display:block;object-fit:cover}
+.controls{margin:16px 0 17px}
+.pick{gap:6px;min-width:0}
+.pick button{height:34px;width:34px;border-radius:50%;border:1px solid #cbd6d3;background:#fff;line-height:1;font-size:19px}
+.pick button:hover{background:var(--pale)}
+#which{width:auto;max-width:min(40vw,265px);border:0;background:transparent;font-size:19px;font-weight:700;letter-spacing:-.03em;padding:3px}
+#ordinal{color:var(--muted);font-size:13px;margin:0 8px;white-space:nowrap}
+#meta{color:var(--muted);font-size:14px}
+.board{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(20px,3vw,44px);align-items:start}
+.visual{min-width:0}
+.stage{display:grid;place-items:center;background:#e6ebe7;border-radius:16px;overflow:hidden;aspect-ratio:1.18}
+#art{position:relative;display:grid;grid-template:1fr/1fr;isolation:isolate;overflow:hidden;max-width:100%;max-height:100%;--split:50%;user-select:none;touch-action:pan-y}
+#art img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.tag{position:absolute;top:12px;background:rgba(13,28,30,.82);color:white;font-size:12px;font-weight:600;letter-spacing:.015em;border-radius:6px;padding:4px 9px;pointer-events:none}
+#leftTag{left:12px}#rightTag{right:12px}
+.divider{pointer-events:none;position:absolute;left:var(--split);top:0;bottom:0;width:2px;transform:translateX(-1px);background:white;box-shadow:0 0 5px #0005}
+.divider span{display:grid;place-items:center;position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:white;color:#1c3e3a;box-shadow:0 3px 12px #0003;font-weight:bold;font-size:19px}
+#slider{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:ew-resize;touch-action:pan-y}
+#art:focus-within .divider span{outline:4px solid #ef7c39}
+.switch{display:flex;background:#e5ebe8;gap:4px;padding:4px;border-radius:10px;margin-top:12px}
+.switch button{font-size:13px;padding:8px 2px;flex:1;font-weight:650;color:#385153;border-radius:7px}
+.switch button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #1232;color:var(--green)}
+.hint,.note,footer{font-size:13px;color:var(--muted)}
+.hint{margin-top:8px;text-align:center}
+figcaption{margin-bottom:18px}
+figure{margin:0}
+.results{min-width:0}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:right}
+th,td{padding:9px 5px;border-bottom:1px solid var(--rule)}
+th{text-align:left;font-weight:520}
+thead th{text-align:right;font-size:14px;font-weight:650;color:var(--green)}
+thead th:first-child{text-align:left;font-size:17px;font-weight:720;color:var(--ink);letter-spacing:-.03em}
+thead th,thead td{border-bottom:1px solid #9aafab;padding-top:0}
+.metrics{table-layout:fixed;margin-bottom:26px}
+.metrics td{font-weight:650}
+.metrics th:first-child,.exports th:first-child{width:35%}
+.exports{table-layout:fixed}
+.exports tbody td{padding:4px}
+.exports a{display:block;color:var(--green);border-radius:6px;padding:6px 4px;line-height:1.5;text-decoration:none;font-size:14px;font-weight:650}
+.exports a:hover{background:var(--pale)}
+.exports small{display:block;font-size:12px;line-height:1.15;color:var(--muted);font-weight:450}
+.note{margin-top:10px}
+.chapter{justify-content:space-between;align-items:baseline;margin:34px 0 14px;padding-top:26px;border-top:1px solid var(--rule)}
+.chapter a{font-size:14px}
+#method{scroll-margin:20px}
+.method{display:grid;grid-template-columns:1fr 1fr;gap:32px;font-size:15px;color:#425657}
+.method p+p{margin-top:10px}
+details{margin-top:24px;border:1px solid var(--rule);background:white;border-radius:12px;padding:14px 18px}
+summary{font-weight:650;cursor:pointer}
+.scroll{overflow:auto}
+#all{margin-top:18px;white-space:nowrap;font-size:14px}
+#all th,#all td{padding:8px}
+#all th:first-child{font-size:14px}
+#all tr[aria-current]{background:var(--pale)}
+footer{margin-top:26px;margin-bottom:40px}
+noscript{display:block;padding:18px;background:var(--pale)}
+@media(max-width:850px){
+  .top,main,footer{padding:0 17px}.summary{gap:12px}.summary span:last-child{display:none}
+  .board{gap:18px}.switch button{font-size:12px}.stage{aspect-ratio:1}
+  #meta{font-size:13px}.exports a{font-size:13px}
+}
+@media(max-width:720px){
+  .board,.method{grid-template-columns:1fr;gap:20px}
+  .top{min-height:58px}.brand{font-size:18px}.brand small,nav a:last-child{display:none}
+  nav{font-size:13px;gap:14px}.headline{margin:19px 0 10px}.summary{font-size:12px}.summary strong{font-size:14px}.summary span:nth-child(2){display:none}
+  .controls{flex-direction:column;align-items:flex-start;gap:6px;margin:10px 0}
+  .pick{width:100%;gap:5px}#which{flex:1;max-width:none;min-width:0;font-size:17px}#ordinal{margin:0 4px}
+  .stage{aspect-ratio:1.06}.switch button{font-size:clamp(10px,2.85vw,12px)}.hint{margin-top:5px;font-size:12px}
+  .chapter{flex-wrap:wrap;gap:6px}.method{gap:10px}.exports th{font-size:14px}
+}
 </style>
 </head>
 <body>
+<header><div class="top">
+<div class="brand"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><ellipse cx="12" cy="12" rx="8" ry="13" fill="#007462" transform="rotate(42 12 12)"/><ellipse cx="20" cy="20" rx="8" ry="13" fill="#df7554" transform="rotate(42 20 20)"/><ellipse cx="16" cy="16" rx="6" ry="11" fill="#153d3c" transform="rotate(42 16 16)"/></svg>SplatThis <small>0.4.0</small></div>
+<nav aria-label="Gallery"><a href="#method">Method</a><a href="0.3.2.html">Original study ↗</a><a href="https://github.com/BramAlkema/SplatThis">GitHub ↗</a></nav>
+</div></header>
 <main>
-
-
-<article class="paper">
-<div class="eyebrow">Technical report · August 2026 · artifact study</div>
-<h1>Portable 2D Gaussian Splats Across Document Renderers</h1>
-<p class="byline">Bram Alkema · SplatThis · 21-image governing corpus</p>
-
-<section class="abstract" id="abstract">
-<h2>Abstract</h2>
-<p>We study how fitted anisotropic 2D Gaussian splats survive deployment into
-portable document artifacts rather than judging only the optimizer's internal
-render. The corpus contains 21 images across 13 content classes at
-a maximum edge of 384 pixels. Browser artifacts are evaluated in Chromium;
-editable decks are captured from Microsoft PowerPoint. LPIPS is the primary
-metric. In the evidence snapshot presented here, median deployed LPIPS is
-0.2392 for the newest SVG artifacts,
-0.2429 for the versioned scriptless-CSS comparator,
-0.2443 for the historical pixel runtime, and
-0.2715 for PowerPoint. The narrow browser-format
-median range suggests that fitting error, not browser emitter choice, dominates
-typical deployed fidelity. Per-image tails remain wide, so the aggregate is
-not evidence that splats suit every kind of image.</p>
-</section>
-
-<nav class="study-nav" aria-label="Study sections">
-  <a href="#question">1. Question</a>
-  <a href="#method">2. Method</a>
-  <a href="#results">3. Results</a>
-  <a href="#limitations">4. Limitations</a>
-  <a href="#artifact-appendix">5. Artifact appendix</a>
-</nav>
-
-<section id="question">
-<h2>1. Research question</h2>
-<p>How much image fidelity remains when fitted Gaussian populations are
-delivered through document renderers that the optimizer does not control? The
-study focuses on deployment fidelity and inspectable native artifacts. It is
-not a compression benchmark: editability, script policy, and document-format
-compatibility are the reasons to choose these outputs.</p>
-</section>
-
-<section id="method">
-<h2>2. Experimental design</h2>
-<p><strong>Corpus.</strong> The governing set comprises 21 source images in
-13 labelled content classes, normalized to at most 384 pixels on
-the longest edge. Each row below is one image observed across the available
-artifact families.</p>
-<p><strong>Protocol.</strong> Scores are seed-0 measurements against the source
-at native source resolution. Browser targets are rasterized in Chromium and
-PowerPoint decks in the native Microsoft PowerPoint slideshow renderer. The
-SVG column selects the newest successful deployed ledger row for each image;
-PowerPoint selects the versioned real-renderer capture. CSS and the removed
-pixel runtime remain versioned comparator snapshots.</p>
-<p><strong>Metrics.</strong> LPIPS is primary and lower is better. SSIM is shown
-for continuity and higher is better, but it is not used to rank conclusions:
-on this corpus its preference for smooth output can reward blur. Median reports
-the typical image; p90 LPIPS exposes the difficult tail.</p>
-<p><strong>Artifact audit.</strong> The generator checks corpus coverage,
-cross-checks registry aggregates against all per-image measurements, verifies
-the selected SVG and PPTX hashes, and fails when committed evidence or the
-generated page goes stale.</p>
-</section>
-
-<section id="results">
-<h2>3. Results</h2>
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Artifact family</th><th>Governing renderer</th><th>Median LPIPS ↓</th><th>p90 LPIPS ↓</th><th>Median SSIM ↑</th><th>Median complexity</th></tr></thead>
-  <tbody>
-<tr><td>Historical pixel runtime</td><td>Chromium / WebGL</td><td>0.2443</td><td>0.4918</td><td>0.7751</td><td>1,395 splats</td></tr>
-<tr><td>Scriptless CSS</td><td>Chromium / CSS</td><td>0.2429</td><td>0.4586</td><td>0.7517</td><td>1,404 splats</td></tr>
-<tr><td>SVG</td><td>Chromium / SVG</td><td>0.2392</td><td>0.4552</td><td>0.7796</td><td>1,404 splats</td></tr>
-<tr><td>PowerPoint</td><td>Microsoft PowerPoint</td><td>0.2715</td><td>0.5372</td><td>0.6916</td><td>1,489 shapes</td></tr>
-  </tbody>
+<div class="headline"><h1>Fast mode gallery</h1><div class="summary"><span><strong>21</strong> images</span><span><strong>42</strong> fits</span><span><strong>210</strong> exports</span></div></div>
+<noscript>Enable JavaScript to compare fits, or open the <a href="0.3.2.html">original study</a>. Individual <a href="fast/2000/chameleon.html">CSS files</a> work without scripts.</noscript>
+<div id="strip" role="group" aria-label="Choose a photograph or test image"></div>
+<div class="controls">
+<div class="pick">
+<button type="button" id="prev" aria-label="Previous image">←</button>
+<button type="button" id="next" aria-label="Next image">→</button>
+<span id="ordinal"></span><select id="which" aria-label="Image"></select>
+</div>
+<p id="meta"></p>
+</div>
+<div class="board">
+<figure class="visual">
+<div class="stage"><div id="art">
+<img id="right" alt=""><img id="left" alt="">
+<span id="leftTag" class="tag"></span><span id="rightTag" class="tag"></span>
+<div class="divider"><span>↔</span></div>
+<input id="slider" type="range" min="0" max="100" value="50" aria-label="Visible percentage of the left image">
+</div></div>
+<div class="switch" aria-label="Comparison" role="group">
+<button data-pair="500,2000" aria-pressed="true">500 vs 2,000</button>
+<button data-pair="0,500" aria-pressed="false">Original vs 500</button>
+<button data-pair="0,2000" aria-pressed="false">Original vs 2,000</button>
+</div>
+<figcaption class="hint">Drag the divider or use the arrow keys to inspect detail.</figcaption>
+</figure>
+<div class="results">
+<table class="metrics" aria-label="Fitting time and preview quality">
+<thead><tr><th>Preview</th><th>500 shapes</th><th>2,000 shapes</th></tr></thead>
+<tbody id="scores"></tbody>
 </table>
+<table class="exports" aria-label="Download files and compare export times">
+<thead><tr><th>Exports</th><th>500 shapes</th><th>2,000 shapes</th></tr></thead>
+<tbody id="links"></tbody>
+</table>
+<p class="note">Each link shows file size and export time. CSS and SVG open in a new tab. Both slide formats contain editable ellipses.</p>
 </div>
-<ol class="findings">
-  <li>The three browser-delivered families have median LPIPS between
-  0.2392 and 0.2443. At the level of
-  this single-seed snapshot, typical fidelity is substantially more stable
-  across browser emitters than across images.</li>
-  <li>The difficult-image tail is material: p90 LPIPS ranges from
-  0.4552 for the newest SVG snapshot to
-  0.5372 for PowerPoint. Median-only reporting would
-  conceal that applicability boundary.</li>
-  <li>In the current SVG evidence, <code>colorwheel</code> is best
-  (LPIPS 0.0160) and
-  <code>grass</code> is worst
-  (LPIPS 0.5203). The qualitative appendix makes the
-  corresponding content differences inspectable.</li>
-</ol>
-</section>
-
-<section id="limitations">
-<h2>4. Limitations and validity</h2>
-<p>This is a small, deliberately heterogeneous artifact study, not a claim of
-population-level performance. It uses one seed per published artifact, has no
-confidence intervals or hypothesis tests, and is limited to images no larger
-than 384 pixels. The four columns are not one synchronized experimental run:
-SVG and PowerPoint are the newest verified deployed rows, while CSS and the
-historical runtime are retained comparator measurements. Consequently the
-table supports an evidence-snapshot comparison, not a causal format ranking.
-The PowerPoint ledger identifies the real capture backend but does not record
-the application and operating-system versions for these captures. Finally,
-LPIPS and SSIM are proxies for visual similarity; neither measures editability,
-accessibility, browser cost, or authoring usefulness.</p>
-<p class="note"><strong>Reproduce the audit:</strong>
-<code>./venv/bin/python tools/build_corpus_gallery.py --check</code>. Local
-evidence holders can use <code>--emit</code> first to rematerialize the gallery.
-Rows below are ordered best-to-worst by the displayed SVG LPIPS.</p>
-</section>
-</article>
-
-<section id="artifact-appendix">
-<div class="appendix-intro">
-<h2>5. Qualitative artifact appendix</h2>
-<p>Each row shows the source and four deployed output families. Browser targets
-render live on this page. PowerPoint is represented by its native slideshow
-capture; the editable deck is linked. The historical pixel runtime is retained
-as evidence but is no longer part of the installable package.</p>
 </div>
-
-<h3 class="img">colorwheel <span>· graphic · 371×370</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/colorwheel.png" loading="lazy" alt="colorwheel source image">
-    <figcaption><strong>Source</strong> · original bitmap · 76 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="371" data-h="370" data-ox="16" data-oy="16" style="aspect-ratio:371/370;background:#111">
-      <iframe src="runtime/colorwheel.html" width="403" height="422" loading="lazy" title="colorwheel scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.0117 · SSIM 0.9752 · 1,389 splats · 226 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="371" data-h="370" style="aspect-ratio:371/370">
-      <iframe src="css/colorwheel.html" width="371" height="370" loading="lazy" title="colorwheel as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.0122 · SSIM 0.9554 · 1,736 splats · 905 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/colorwheel.svg" loading="lazy" alt="colorwheel as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.0160 · SSIM 0.9469 · 1,736 splats · 961 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/colorwheel.png" loading="lazy" alt="colorwheel deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.0222 · SSIM 0.9352 · 1,858 shapes · 146 KB · real capture · <a href="pptx/colorwheel.pptx" download>deck</a></figcaption>
-  </figure>
+<div class="chapter" id="method"><h2>How to read the comparison</h2><a href="fast/measurements.json" download>Download the measurements ↓</a></div>
+<div class="method">
+<div>
+<p>Fast mode places ellipses and applies one learned CPU correction. Each shape count gets its own fit. The five exports for that count share the same positions, colours and drawing order.</p>
+<p>The slider shows NumPy previews. SSIM measures structural similarity and PSNR measures pixel fidelity. Both use sRGB before PNG rounding. Higher scores indicate a closer match. Browsers and office apps can render gradients differently.</p>
 </div>
-<h3 class="img">logo <span>· transparency · 384×384</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/logo.png" loading="lazy" alt="logo source image">
-    <figcaption><strong>Source</strong> · original bitmap · 115 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" data-ox="16" data-oy="16" style="aspect-ratio:384/384;background:#111">
-      <iframe src="runtime/logo.html" width="416" height="436" loading="lazy" title="logo scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.0971 · SSIM 0.9203 · 1,454 splats · 229 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" style="aspect-ratio:384/384">
-      <iframe src="css/logo.html" width="384" height="384" loading="lazy" title="logo as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.0823 · SSIM 0.8969 · 1,517 splats · 791 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/logo.svg" loading="lazy" alt="logo as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.0738 · SSIM 0.8969 · 1,517 splats · 1,482 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/logo.png" loading="lazy" alt="logo deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.1373 · SSIM 0.8846 · 1,572 shapes · 124 KB · real capture · <a href="pptx/logo.pptx" download>deck</a></figcaption>
-  </figure>
+<div>
+<p>We measured each fit once on Apple M5 (Darwin arm64). Fit time covers placement and the correction. Export time covers writing one file from the saved scene. Startup, image loading, quality checks and opening files are excluded.</p>
+<p>The models trained on 13 of these images. Eight were held out of training and used in earlier benchmarks. The original study uses different populations and measurements.</p>
 </div>
-<h3 class="img">brick <span>· texture · 384×384</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/brick.png" loading="lazy" alt="brick source image">
-    <figcaption><strong>Source</strong> · original bitmap · 89 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" data-ox="16" data-oy="16" style="aspect-ratio:384/384;background:#111">
-      <iframe src="runtime/brick.html" width="416" height="436" loading="lazy" title="brick scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.0472 · SSIM 0.9722 · 1,449 splats · 269 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" style="aspect-ratio:384/384">
-      <iframe src="css/brick.html" width="384" height="384" loading="lazy" title="brick as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.1388 · SSIM 0.8445 · 1,444 splats · 752 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/brick.svg" loading="lazy" alt="brick as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.1080 · SSIM 0.8509 · 1,444 splats · 781 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/brick.png" loading="lazy" alt="brick deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.0863 · SSIM 0.8868 · 1,391 shapes · 100 KB · real capture · <a href="pptx/brick.pptx" download>deck</a></figcaption>
-  </figure>
 </div>
-<h3 class="img">text <span>· text-like · 384×147</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/text.png" loading="lazy" alt="text source image">
-    <figcaption><strong>Source</strong> · original bitmap · 49 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="147" data-ox="16" data-oy="16" style="aspect-ratio:384/147;background:#111">
-      <iframe src="runtime/text.html" width="416" height="199" loading="lazy" title="text scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.1437 · SSIM 0.8903 · 954 splats · 167 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="147" style="aspect-ratio:384/147">
-      <iframe src="css/text.html" width="384" height="147" loading="lazy" title="text as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.1337 · SSIM 0.8201 · 937 splats · 488 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/text.svg" loading="lazy" alt="text as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.1259 · SSIM 0.8319 · 937 splats · 878 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/text.png" loading="lazy" alt="text deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.2536 · SSIM 0.2740 · 978 shapes · 88 KB · real capture · <a href="pptx/text.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">chameleon <span>· reference · 364×384</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/chameleon.png" loading="lazy" alt="chameleon source image">
-    <figcaption><strong>Source</strong> · original bitmap · 166 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="364" data-h="384" data-ox="16" data-oy="16" style="aspect-ratio:364/384;background:#111">
-      <iframe src="runtime/chameleon.html" width="396" height="436" loading="lazy" title="chameleon scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.1284 · SSIM 0.9140 · 1,682 splats · 290 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="364" data-h="384" style="aspect-ratio:364/384">
-      <iframe src="css/chameleon.html" width="364" height="384" loading="lazy" title="chameleon as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.1456 · SSIM 0.8748 · 1,634 splats · 852 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/chameleon.svg" loading="lazy" alt="chameleon as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.1462 · SSIM 0.8678 · 1,634 splats · 1,566 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/chameleon.png" loading="lazy" alt="chameleon deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.1682 · SSIM 0.8723 · 1,778 shapes · 155 KB · real capture · <a href="pptx/chameleon.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">checkerboard <span>· hard-edges · 200×200</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/checkerboard.png" loading="lazy" alt="checkerboard source image">
-    <figcaption><strong>Source</strong> · original bitmap · 1 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="200" data-h="200" data-ox="16" data-oy="16" style="aspect-ratio:200/200;background:#111">
-      <iframe src="runtime/checkerboard.html" width="232" height="252" loading="lazy" title="checkerboard scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.2349 · SSIM 0.5753 · 1,395 splats · 194 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="200" data-h="200" style="aspect-ratio:200/200">
-      <iframe src="css/checkerboard.html" width="200" height="200" loading="lazy" title="checkerboard as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.1614 · SSIM 0.6120 · 1,411 splats · 734 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/checkerboard.svg" loading="lazy" alt="checkerboard as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.1499 · SSIM 0.6206 · 1,411 splats · 1,432 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/checkerboard.png" loading="lazy" alt="checkerboard deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.4456 · SSIM 0.4682 · 1,755 shapes · 98 KB · real capture · <a href="pptx/checkerboard.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">astronaut <span>· portrait · 384×384</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/astronaut.png" loading="lazy" alt="astronaut source image">
-    <figcaption><strong>Source</strong> · original bitmap · 235 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" data-ox="16" data-oy="16" style="aspect-ratio:384/384;background:#111">
-      <iframe src="runtime/astronaut.html" width="416" height="436" loading="lazy" title="astronaut scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.2534 · SSIM 0.7160 · 1,619 splats · 260 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" style="aspect-ratio:384/384">
-      <iframe src="css/astronaut.html" width="384" height="384" loading="lazy" title="astronaut as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.2351 · SSIM 0.7016 · 1,623 splats · 846 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/astronaut.svg" loading="lazy" alt="astronaut as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.1708 · SSIM 0.7796 · 1,623 splats · 1,598 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/astronaut.png" loading="lazy" alt="astronaut deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.3273 · SSIM 0.6132 · 1,822 shapes · 127 KB · real capture · <a href="pptx/astronaut.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">rocket <span>· landscape · 384×256</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/rocket.png" loading="lazy" alt="rocket source image">
-    <figcaption><strong>Source</strong> · original bitmap · 120 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="256" data-ox="16" data-oy="16" style="aspect-ratio:384/256;background:#111">
-      <iframe src="runtime/rocket.html" width="416" height="308" loading="lazy" title="rocket scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.1878 · SSIM 0.8873 · 1,356 splats · 246 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="256" style="aspect-ratio:384/256">
-      <iframe src="css/rocket.html" width="384" height="256" loading="lazy" title="rocket as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.1856 · SSIM 0.8335 · 1,379 splats · 718 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/rocket.svg" loading="lazy" alt="rocket as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.1888 · SSIM 0.7976 · 1,379 splats · 1,248 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/rocket.png" loading="lazy" alt="rocket deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.2205 · SSIM 0.8385 · 1,489 shapes · 141 KB · real capture · <a href="pptx/rocket.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">coffee <span>· natural · 384×256</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/coffee.png" loading="lazy" alt="coffee source image">
-    <figcaption><strong>Source</strong> · original bitmap · 180 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="256" data-ox="16" data-oy="16" style="aspect-ratio:384/256;background:#111">
-      <iframe src="runtime/coffee.html" width="416" height="308" loading="lazy" title="coffee scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.2227 · SSIM 0.7751 · 1,429 splats · 241 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="256" style="aspect-ratio:384/256">
-      <iframe src="css/coffee.html" width="384" height="256" loading="lazy" title="coffee as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.2386 · SSIM 0.7077 · 1,404 splats · 732 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/coffee.svg" loading="lazy" alt="coffee as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.2259 · SSIM 0.7061 · 1,404 splats · 1,344 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/coffee.png" loading="lazy" alt="coffee deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.2575 · SSIM 0.6916 · 1,591 shapes · 136 KB · real capture · <a href="pptx/coffee.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">moon <span>· smooth-gradient · 384×384</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/moon.png" loading="lazy" alt="moon source image">
-    <figcaption><strong>Source</strong> · original bitmap · 78 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" data-ox="16" data-oy="16" style="aspect-ratio:384/384;background:#111">
-      <iframe src="runtime/moon.html" width="416" height="436" loading="lazy" title="moon scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.2653 · SSIM 0.9338 · 1,276 splats · 237 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" style="aspect-ratio:384/384">
-      <iframe src="css/moon.html" width="384" height="384" loading="lazy" title="moon as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.2114 · SSIM 0.9166 · 1,298 splats · 676 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/moon.svg" loading="lazy" alt="moon as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.2333 · SSIM 0.8884 · 1,298 splats · 1,128 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/moon.png" loading="lazy" alt="moon deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.2157 · SSIM 0.9196 · 1,253 shapes · 122 KB · real capture · <a href="pptx/moon.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">chelsea <span>· fur · 384×255</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/chelsea.png" loading="lazy" alt="chelsea source image">
-    <figcaption><strong>Source</strong> · original bitmap · 161 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="255" data-ox="16" data-oy="16" style="aspect-ratio:384/255;background:#111">
-      <iframe src="runtime/chelsea.html" width="416" height="307" loading="lazy" title="chelsea scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.2443 · SSIM 0.8589 · 1,674 splats · 293 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="255" style="aspect-ratio:384/255">
-      <iframe src="css/chelsea.html" width="384" height="255" loading="lazy" title="chelsea as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.2520 · SSIM 0.8052 · 1,664 splats · 867 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/chelsea.svg" loading="lazy" alt="chelsea as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.2392 · SSIM 0.8060 · 1,664 splats · 1,567 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/chelsea.png" loading="lazy" alt="chelsea deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.2584 · SSIM 0.8152 · 1,787 shapes · 166 KB · real capture · <a href="pptx/chelsea.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">coins <span>· grayscale · 384×303</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/coins.png" loading="lazy" alt="coins source image">
-    <figcaption><strong>Source</strong> · original bitmap · 121 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="303" data-ox="16" data-oy="16" style="aspect-ratio:384/303;background:#111">
-      <iframe src="runtime/coins.html" width="416" height="355" loading="lazy" title="coins scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.2517 · SSIM 0.7409 · 1,157 splats · 196 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="303" style="aspect-ratio:384/303">
-      <iframe src="css/coins.html" width="384" height="303" loading="lazy" title="coins as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.2429 · SSIM 0.7059 · 1,200 splats · 625 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/coins.svg" loading="lazy" alt="coins as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.2406 · SSIM 0.7120 · 1,200 splats · 1,183 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/coins.png" loading="lazy" alt="coins deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.2715 · SSIM 0.7017 · 1,386 shapes · 97 KB · real capture · <a href="pptx/coins.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">cell <span>· grayscale · 320×384</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/cell.png" loading="lazy" alt="cell source image">
-    <figcaption><strong>Source</strong> · original bitmap · 44 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="320" data-h="384" data-ox="16" data-oy="16" style="aspect-ratio:320/384;background:#111">
-      <iframe src="runtime/cell.html" width="352" height="436" loading="lazy" title="cell scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.2361 · SSIM 0.9545 · 1,457 splats · 278 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="320" data-h="384" style="aspect-ratio:320/384">
-      <iframe src="css/cell.html" width="320" height="384" loading="lazy" title="cell as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.2568 · SSIM 0.9389 · 1,419 splats · 740 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/cell.svg" loading="lazy" alt="cell as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.2633 · SSIM 0.8975 · 1,419 splats · 1,225 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/cell.png" loading="lazy" alt="cell deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.2137 · SSIM 0.9433 · 1,389 shapes · 137 KB · real capture · <a href="pptx/cell.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">stereo_motorcycle <span>· natural · 384×259</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/stereo_motorcycle.png" loading="lazy" alt="stereo_motorcycle source image">
-    <figcaption><strong>Source</strong> · original bitmap · 187 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="259" data-ox="16" data-oy="16" style="aspect-ratio:384/259;background:#111">
-      <iframe src="runtime/stereo_motorcycle.html" width="416" height="311" loading="lazy" title="stereo_motorcycle scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.3049 · SSIM 0.7202 · 1,419 splats · 229 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="259" style="aspect-ratio:384/259">
-      <iframe src="css/stereo_motorcycle.html" width="384" height="259" loading="lazy" title="stereo_motorcycle as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.3149 · SSIM 0.6735 · 1,341 splats · 699 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/stereo_motorcycle.svg" loading="lazy" alt="stereo_motorcycle as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.2709 · SSIM 0.7185 · 1,341 splats · 1,308 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/stereo_motorcycle.png" loading="lazy" alt="stereo_motorcycle deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.4003 · SSIM 0.6332 · 1,569 shapes · 118 KB · real capture · <a href="pptx/stereo_motorcycle.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">camera <span>· grayscale · 384×384</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/camera.png" loading="lazy" alt="camera source image">
-    <figcaption><strong>Source</strong> · original bitmap · 121 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" data-ox="16" data-oy="16" style="aspect-ratio:384/384;background:#111">
-      <iframe src="runtime/camera.html" width="416" height="436" loading="lazy" title="camera scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.3673 · SSIM 0.7627 · 1,192 splats · 200 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" style="aspect-ratio:384/384">
-      <iframe src="css/camera.html" width="384" height="384" loading="lazy" title="camera as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.3143 · SSIM 0.7517 · 1,248 splats · 650 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/camera.svg" loading="lazy" alt="camera as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.3157 · SSIM 0.7509 · 1,248 splats · 1,217 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/camera.png" loading="lazy" alt="camera deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.3975 · SSIM 0.7312 · 1,279 shapes · 96 KB · real capture · <a href="pptx/camera.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">retina <span>· smooth-gradient · 384×384</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/retina.png" loading="lazy" alt="retina source image">
-    <figcaption><strong>Source</strong> · original bitmap · 165 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" data-ox="16" data-oy="16" style="aspect-ratio:384/384;background:#111">
-      <iframe src="runtime/retina.html" width="416" height="436" loading="lazy" title="retina scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.2357 · SSIM 0.8598 · 1,516 splats · 257 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" style="aspect-ratio:384/384">
-      <iframe src="css/retina.html" width="384" height="384" loading="lazy" title="retina as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.3651 · SSIM 0.8051 · 1,547 splats · 806 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/retina.svg" loading="lazy" alt="retina as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.3561 · SSIM 0.8008 · 1,547 splats · 1,506 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/retina.png" loading="lazy" alt="retina deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.4587 · SSIM 0.6655 · 1,523 shapes · 107 KB · real capture · <a href="pptx/retina.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">immunohistochemistry <span>· texture · 384×384</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/immunohistochemistry.png" loading="lazy" alt="immunohistochemistry source image">
-    <figcaption><strong>Source</strong> · original bitmap · 284 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" data-ox="16" data-oy="16" style="aspect-ratio:384/384;background:#111">
-      <iframe src="runtime/immunohistochemistry.html" width="416" height="436" loading="lazy" title="immunohistochemistry scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.4411 · SSIM 0.6467 · 1,651 splats · 276 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" style="aspect-ratio:384/384">
-      <iframe src="css/immunohistochemistry.html" width="384" height="384" loading="lazy" title="immunohistochemistry as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.4226 · SSIM 0.6329 · 1,741 splats · 907 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/immunohistochemistry.svg" loading="lazy" alt="immunohistochemistry as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.4164 · SSIM 0.6478 · 1,741 splats · 1,675 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/immunohistochemistry.png" loading="lazy" alt="immunohistochemistry deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.4661 · SSIM 0.6163 · 1,839 shapes · 151 KB · real capture · <a href="pptx/immunohistochemistry.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">hubble_deep_field <span>· dark-sparse · 384×335</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/hubble_deep_field.png" loading="lazy" alt="hubble_deep_field source image">
-    <figcaption><strong>Source</strong> · original bitmap · 226 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="335" data-ox="16" data-oy="16" style="aspect-ratio:384/335;background:#111">
-      <iframe src="runtime/hubble_deep_field.html" width="416" height="387" loading="lazy" title="hubble_deep_field scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.3935 · SSIM 0.5786 · 1,189 splats · 201 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="335" style="aspect-ratio:384/335">
-      <iframe src="css/hubble_deep_field.html" width="384" height="335" loading="lazy" title="hubble_deep_field as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.4271 · SSIM 0.5696 · 953 splats · 496 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/hubble_deep_field.svg" loading="lazy" alt="hubble_deep_field as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.4212 · SSIM 0.5642 · 953 splats · 930 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/hubble_deep_field.png" loading="lazy" alt="hubble_deep_field deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.4580 · SSIM 0.5871 · 1,074 shapes · 80 KB · real capture · <a href="pptx/hubble_deep_field.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">page <span>· text-like · 384×191</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/page.png" loading="lazy" alt="page source image">
-    <figcaption><strong>Source</strong> · original bitmap · 76 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="191" data-ox="16" data-oy="16" style="aspect-ratio:384/191;background:#111">
-      <iframe src="runtime/page.html" width="416" height="243" loading="lazy" title="page scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.4918 · SSIM 0.7039 · 1,009 splats · 163 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="191" style="aspect-ratio:384/191">
-      <iframe src="css/page.html" width="384" height="191" loading="lazy" title="page as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.4586 · SSIM 0.6530 · 960 splats · 500 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/page.svg" loading="lazy" alt="page as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.4552 · SSIM 0.6639 · 960 splats · 943 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/page.png" loading="lazy" alt="page deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.5501 · SSIM 0.4068 · 1,049 shapes · 76 KB · real capture · <a href="pptx/page.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">gravel <span>· texture · 384×384</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/gravel.png" loading="lazy" alt="gravel source image">
-    <figcaption><strong>Source</strong> · original bitmap · 184 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" data-ox="16" data-oy="16" style="aspect-ratio:384/384;background:#111">
-      <iframe src="runtime/gravel.html" width="416" height="436" loading="lazy" title="gravel scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.5311 · SSIM 0.5176 · 1,260 splats · 201 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" style="aspect-ratio:384/384">
-      <iframe src="css/gravel.html" width="384" height="384" loading="lazy" title="gravel as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.5470 · SSIM 0.4131 · 1,263 splats · 658 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/gravel.svg" loading="lazy" alt="gravel as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.5026 · SSIM 0.5146 · 1,263 splats · 727 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/gravel.png" loading="lazy" alt="gravel deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.5372 · SSIM 0.4735 · 1,387 shapes · 94 KB · real capture · <a href="pptx/gravel.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-<h3 class="img">grass <span>· texture · 384×384</span></h3>
-<div class="row">
-  <figure>
-    <img src="src/grass.png" loading="lazy" alt="grass source image">
-    <figcaption><strong>Source</strong> · original bitmap · 210 KB</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" data-ox="16" data-oy="16" style="aspect-ratio:384/384;background:#111">
-      <iframe src="runtime/grass.html" width="416" height="436" loading="lazy" title="grass scripted pixel runtime, live"></iframe>
-    </div>
-    <figcaption><strong>Historical scripted runtime</strong> · LPIPS 0.5287 · SSIM 0.4624 · 1,346 splats · 220 KB · live JS/WebGL</figcaption>
-  </figure>
-  <figure>
-    <div class="fitframe" data-w="384" data-h="384" style="aspect-ratio:384/384">
-      <iframe src="css/grass.html" width="384" height="384" loading="lazy" title="grass as scriptless CSS splats"></iframe>
-    </div>
-    <figcaption><strong>Scriptless CSS</strong> · LPIPS 0.5222 · SSIM 0.4258 · 1,295 splats · 675 KB · live DOM</figcaption>
-  </figure>
-  <figure>
-    <img src="svg/grass.svg" loading="lazy" alt="grass as corrected-exporter SVG">
-    <figcaption><strong>SVG</strong> · LPIPS 0.5203 · SSIM 0.4252 · 1,295 splats · 744 KB · live vector</figcaption>
-  </figure>
-  <figure>
-    <img src="pptx/grass.png" loading="lazy" alt="grass deck rendered by real PowerPoint">
-    <figcaption><strong>PowerPoint</strong> · LPIPS 0.5479 · SSIM 0.3926 · 1,361 shapes · 95 KB · real capture · <a href="pptx/grass.pptx" download>deck</a></figcaption>
-  </figure>
-</div>
-
-</section>
-<p class="note"><a href="https://github.com/BramAlkema/SplatThis">← SplatThis repository</a></p>
+<details id="ledger"><summary>Scores and fitting times for all 21 images</summary>
+<div class="scroll"><table id="all" aria-label="All fits"><thead><tr><th>Image</th><th>500 SSIM</th><th>2,000 SSIM</th><th>500 PSNR</th><th>2,000 PSNR</th><th>500 time</th><th>2,000 time</th></tr></thead><tbody></tbody></table></div>
+</details>
 </main>
+<footer>SplatThis 0.4.0 · <a href="0.3.2.html">View the preserved 0.3.2 gallery and study</a></footer>
 <script>
-  const fitFrames = () => {
-    document.querySelectorAll(".fitframe").forEach((box) => {
-      const frame = box.querySelector("iframe");
-      if (!frame) return;
-      const s = box.clientWidth / box.dataset.w;
-      const ox = box.dataset.ox || 0, oy = box.dataset.oy || 0;
-      frame.style.transform = `scale(${s}) translate(${-ox}px, ${-oy}px)`;
-    });
-  };
-  addEventListener("resize", fitFrames);
-  addEventListener("load", fitFrames);
-  fitFrames();
+"use strict";
+const images = [{"id":"astronaut","size":[384,384],"split":"held_out","fits":{"500":{"ssim":0.5548235177993774,"psnr":20.352641489046512,"time":0.3044951260089874,"exports":{"preview":["500/astronaut.png",143799,null],"css":["500/astronaut.html",69468,0.013732916908338666],"svg":["500/astronaut.svg",431236,0.010673166951164603],"powerpoint":["500/astronaut.pptx",42837,0.03891916596330702],"eurooffice":["500/astronaut-eurooffice.pptx",57890,0.03658787487074733],"epub":["500/astronaut.epub",164027,0.7449145410209894]}},"2000":{"ssim":0.7718062400817871,"psnr":26.350788202416517,"time":0.853987084235996,"exports":{"preview":["2000/astronaut.png",176673,null],"css":["2000/astronaut.html",262060,0.040926957968622446],"svg":["2000/astronaut.svg",1730524,0.044317500200122595],"powerpoint":["2000/astronaut.pptx",166786,0.13817216688767076],"eurooffice":["2000/astronaut-eurooffice.pptx",218956,0.14743429189547896],"epub":["2000/astronaut.epub",299009,0.7770756669342518]}}}},{"id":"brick","size":[384,384],"split":"train","fits":{"500":{"ssim":0.8751407861709595,"psnr":27.61690600187372,"time":0.33777062501758337,"exports":{"preview":["500/brick.png",92502,null],"css":["500/brick.html",69891,0.010866875061765313],"svg":["500/brick.svg",439523,0.011338124983012676],"powerpoint":["500/brick.pptx",46184,0.035390166798606515],"eurooffice":["500/brick-eurooffice.pptx",58814,0.03776108380407095],"epub":["500/brick.epub",129280,0.43828699993900955]}},"2000":{"ssim":0.9582842588424683,"psnr":34.17657101878089,"time":0.9492108328267932,"exports":{"preview":["2000/brick.png",113178,null],"css":["2000/brick.html",262503,0.04292845819145441],"svg":["2000/brick.svg",1746643,0.04673574981279671],"powerpoint":["2000/brick.pptx",189740,0.14374791597947478],"eurooffice":["2000/brick-eurooffice.pptx",222964,0.15491941710934043],"epub":["2000/brick.epub",262094,0.6848550830036402]}}}},{"id":"camera","size":[384,384],"split":"train","fits":{"500":{"ssim":0.676588773727417,"psnr":25.43797498522779,"time":0.2938384998124093,"exports":{"preview":["500/camera.png",95858,null],"css":["500/camera.html",69350,0.010220292024314404],"svg":["500/camera.svg",431028,0.010743416147306561],"powerpoint":["500/camera.pptx",40837,0.035355292027816176],"eurooffice":["500/camera-eurooffice.pptx",55748,0.0367892908398062],"epub":["500/camera.epub",114288,0.6660840418189764]}},"2000":{"ssim":0.798223614692688,"psnr":29.994381826054926,"time":0.7719060410745442,"exports":{"preview":["2000/camera.png",119745,null],"css":["2000/camera.html",261978,0.04223179188556969],"svg":["2000/camera.svg",1738214,0.04424791689962149],"powerpoint":["2000/camera.pptx",173703,0.14126812503673136],"eurooffice":["2000/camera-eurooffice.pptx",216841,0.1447315840050578],"epub":["2000/camera.epub",247506,0.7843731669709086]}}}},{"id":"cell","size":[320,384],"split":"train","fits":{"500":{"ssim":0.9436799883842468,"psnr":39.81233122378781,"time":0.23653791705146432,"exports":{"preview":["500/cell.png",50418,null],"css":["500/cell.html",73416,0.01032612519338727],"svg":["500/cell.svg",431565,0.010646790964528918],"powerpoint":["500/cell.pptx",57511,0.036278124898672104],"eurooffice":["500/cell-eurooffice.pptx",60763,0.036462708143517375],"epub":["500/cell.epub",90477,0.4204578751232475]}},"2000":{"ssim":0.9860161542892456,"psnr":46.91805647910166,"time":0.7009347500279546,"exports":{"preview":["2000/cell.png",72761,null],"css":["2000/cell.html",260008,0.04007470910437405],"svg":["2000/cell.svg",1724767,0.04297333303838968],"powerpoint":["2000/cell.pptx",209361,0.13811991619877517],"eurooffice":["2000/cell-eurooffice.pptx",217628,0.14321283297613263],"epub":["2000/cell.epub",229399,0.9230079581029713]}}}},{"id":"chameleon","size":[364,384],"split":"held_out","fits":{"500":{"ssim":0.8218058347702026,"psnr":25.399650451064282,"time":0.25352504197508097,"exports":{"preview":["500/chameleon.png",116610,null],"css":["500/chameleon.html",72520,0.010177708929404616],"svg":["500/chameleon.svg",435368,0.01092958403751254],"powerpoint":["500/chameleon.pptx",50784,0.034614874981343746],"eurooffice":["500/chameleon-eurooffice.pptx",61388,0.036146916914731264],"epub":["500/chameleon.epub",149968,0.6954233329743147]}},"2000":{"ssim":0.9212333559989929,"psnr":30.400264415640716,"time":0.7379904168192297,"exports":{"preview":["2000/chameleon.png",142736,null],"css":["2000/chameleon.html",263185,0.03944837488234043],"svg":["2000/chameleon.svg",1746277,0.042514834087342024],"powerpoint":["2000/chameleon.pptx",190198,0.13621762511320412],"eurooffice":["2000/chameleon-eurooffice.pptx",223037,0.1397617079783231],"epub":["2000/chameleon.epub",292372,0.762938667088747]}}}},{"id":"checkerboard","size":[200,200],"split":"held_out","fits":{"500":{"ssim":0.4648701250553131,"psnr":14.900723560500456,"time":0.20836862386204302,"exports":{"preview":["500/checkerboard.png",30947,null],"css":["500/checkerboard.html",66002,0.010211959015578032],"svg":["500/checkerboard.svg",429659,0.010842540999874473],"powerpoint":["500/checkerboard.pptx",33596,0.034603666979819536],"eurooffice":["500/checkerboard-eurooffice.pptx",51084,0.03679862502031028],"epub":["500/checkerboard.epub",50377,0.15927808382548392]}},"2000":{"ssim":0.677645206451416,"psnr":23.126880426940275,"time":0.6038067932240665,"exports":{"preview":["2000/checkerboard.png",32850,null],"css":["2000/checkerboard.html",259139,0.039727832889184356],"svg":["2000/checkerboard.svg",1716727,0.04257883317768574],"powerpoint":["2000/checkerboard.pptx",119981,0.13830720889382064],"eurooffice":["2000/checkerboard-eurooffice.pptx",187428,0.14164620800875127],"epub":["2000/checkerboard.epub",116452,0.2835106668062508]}}}},{"id":"chelsea","size":[384,255],"split":"held_out","fits":{"500":{"ssim":0.7457401752471924,"psnr":28.11908909490597,"time":0.23700987501069903,"exports":{"preview":["500/chelsea.png",97146,null],"css":["500/chelsea.html",71041,0.010255708126351237],"svg":["500/chelsea.svg",430475,0.01078079198487103],"powerpoint":["500/chelsea.pptx",51875,0.03493620897643268],"eurooffice":["500/chelsea-eurooffice.pptx",61108,0.03663933393545449],"epub":["500/chelsea.epub",131068,0.5522540421225131]}},"2000":{"ssim":0.8882085680961609,"psnr":32.86288862995115,"time":0.6842599578667432,"exports":{"preview":["2000/chelsea.png",123082,null],"css":["2000/chelsea.html",263977,0.03970175003632903],"svg":["2000/chelsea.svg",1735656,0.04288441711105406],"powerpoint":["2000/chelsea.pptx",198050,0.1369828749448061],"eurooffice":["2000/chelsea-eurooffice.pptx",225478,0.1409202499780804],"epub":["2000/chelsea.epub",279157,0.441375375026837]}}}},{"id":"coffee","size":[384,256],"split":"train","fits":{"500":{"ssim":0.6493200659751892,"psnr":24.663605920098473,"time":0.24366533290594816,"exports":{"preview":["500/coffee.png",93329,null],"css":["500/coffee.html",69228,0.010846291901543736],"svg":["500/coffee.svg",434394,0.011182291200384498],"powerpoint":["500/coffee.pptx",45398,0.036282874876633286],"eurooffice":["500/coffee-eurooffice.pptx",59614,0.038391040870919824],"epub":["500/coffee.epub",125157,0.5148057918995619]}},"2000":{"ssim":0.8111818432807922,"psnr":29.56734948186199,"time":0.6591130001470447,"exports":{"preview":["2000/coffee.png",124072,null],"css":["2000/coffee.html",264166,0.04066874994896352],"svg":["2000/coffee.svg",1740014,0.04305700003169477],"powerpoint":["2000/coffee.pptx",183328,0.1339599578641355],"eurooffice":["2000/coffee-eurooffice.pptx",222299,0.1396217078436166],"epub":["2000/coffee.epub",270367,0.5322652091272175]}}}},{"id":"coins","size":[384,303],"split":"train","fits":{"500":{"ssim":0.6148220300674438,"psnr":22.52842509674622,"time":0.2272677910514176,"exports":{"preview":["500/coins.png",102443,null],"css":["500/coins.html",68850,0.010162083199247718],"svg":["500/coins.svg",436454,0.010689249960705638],"powerpoint":["500/coins.pptx",44264,0.03476908407174051],"eurooffice":["500/coins-eurooffice.pptx",57881,0.03611333388835192],"epub":["500/coins.epub",129243,0.4794779170770198]}},"2000":{"ssim":0.7911950349807739,"psnr":27.43249665796506,"time":0.6714297509752214,"exports":{"preview":["2000/coins.png",128771,null],"css":["2000/coins.html",260407,0.03983966703526676],"svg":["2000/coins.svg",1741862,0.04315912490710616],"powerpoint":["2000/coins.pptx",172953,0.1371799169573933],"eurooffice":["2000/coins-eurooffice.pptx",216393,0.13950054114684463],"epub":["2000/coins.epub",253066,0.5334573751315475]}}}},{"id":"colorwheel","size":[371,370],"split":"train","fits":{"500":{"ssim":0.9609745144844055,"psnr":39.3873003408379,"time":0.548126291949302,"exports":{"preview":["500/colorwheel.png",71601,null],"css":["500/colorwheel.html",76344,0.0103255829308182],"svg":["500/colorwheel.svg",430234,0.011015084106475115],"powerpoint":["500/colorwheel.pptx",55621,0.03482350008562207],"eurooffice":["500/colorwheel-eurooffice.pptx",60245,0.03693137504160404],"epub":["500/colorwheel.epub",118460,0.8969674999825656]}},"2000":{"ssim":0.9848526120185852,"psnr":44.69284585102567,"time":1.2259091259911656,"exports":{"preview":["2000/colorwheel.png",79390,null],"css":["2000/colorwheel.html",264413,0.039871750166639686],"svg":["2000/colorwheel.svg",1720112,0.0423981249332428],"powerpoint":["2000/colorwheel.pptx",203563,0.13666687509976327],"eurooffice":["2000/colorwheel-eurooffice.pptx",220042,0.1410595839843154],"epub":["2000/colorwheel.epub",246627,0.9584896250162274]}}}},{"id":"grass","size":[384,384],"split":"held_out","fits":{"500":{"ssim":0.22731946408748627,"psnr":18.0545783845696,"time":0.2109188330359757,"exports":{"preview":["500/grass.png",97530,null],"css":["500/grass.html",67416,0.010526958853006363],"svg":["500/grass.svg",423786,0.010702457977458835],"powerpoint":["500/grass.pptx",38062,0.03513908293098211],"eurooffice":["500/grass-eurooffice.pptx",53831,0.03612024988979101],"epub":["500/grass.epub",110592,0.35384112503379583]}},"2000":{"ssim":0.526817798614502,"psnr":20.338492541401735,"time":0.672584000043571,"exports":{"preview":["2000/grass.png",179583,null],"css":["2000/grass.html",258182,0.0414367918856442],"svg":["2000/grass.svg",1705306,0.04446225007995963],"powerpoint":["2000/grass.pptx",139901,0.13906412501819432],"eurooffice":["2000/grass-eurooffice.pptx",201161,0.14314316702075303],"epub":["2000/grass.epub",263845,0.41542725008912385]}}}},{"id":"gravel","size":[384,384],"split":"train","fits":{"500":{"ssim":0.3142383396625519,"psnr":18.242627506897303,"time":0.211347334086895,"exports":{"preview":["500/gravel.png",100092,null],"css":["500/gravel.html",66361,0.01024366612546146],"svg":["500/gravel.svg",421177,0.011328082997351885],"powerpoint":["500/gravel.pptx",35817,0.03511562501080334],"eurooffice":["500/gravel-eurooffice.pptx",52051,0.03651233296841383],"epub":["500/gravel.epub",108033,0.3155575408600271]}},"2000":{"ssim":0.6668086051940918,"psnr":21.66754087995364,"time":0.6683920838404447,"exports":{"preview":["2000/gravel.png",185419,null],"css":["2000/gravel.html",258584,0.04158216598443687],"svg":["2000/gravel.svg",1700545,0.04344345792196691],"powerpoint":["2000/gravel.pptx",143935,0.13520641694776714],"eurooffice":["2000/gravel-eurooffice.pptx",200914,0.1404256250243634],"epub":["2000/gravel.epub",268203,0.3820730000734329]}}}},{"id":"hubble_deep_field","size":[384,335],"split":"train","fits":{"500":{"ssim":0.7109200358390808,"psnr":27.592076213365186,"time":0.17780445888638496,"exports":{"preview":["500/hubble_deep_field.png",53809,null],"css":["500/hubble_deep_field.html",67089,0.010358165949583054],"svg":["500/hubble_deep_field.svg",439815,0.010901166824623942],"powerpoint":["500/hubble_deep_field.pptx",41791,0.035173082957044244],"eurooffice":["500/hubble_deep_field-eurooffice.pptx",57077,0.03627858287654817],"epub":["500/hubble_deep_field.epub",102042,0.10067966603673995]}},"2000":{"ssim":0.8598257303237915,"psnr":32.83490587008271,"time":0.5973702918272465,"exports":{"preview":["2000/hubble_deep_field.png",80458,null],"css":["2000/hubble_deep_field.html",264949,0.039973124861717224],"svg":["2000/hubble_deep_field.svg",1751159,0.042357249883934855],"powerpoint":["2000/hubble_deep_field.pptx",178979,0.1342881249729544],"eurooffice":["2000/hubble_deep_field-eurooffice.pptx",211107,0.14139654207974672],"epub":["2000/hubble_deep_field.epub",245751,0.22061704192310572]}}}},{"id":"immunohistochemistry","size":[384,384],"split":"train","fits":{"500":{"ssim":0.4480340778827667,"psnr":22.84161507280198,"time":0.32167616696096957,"exports":{"preview":["500/immunohistochemistry.png",148954,null],"css":["500/immunohistochemistry.html",71464,0.010140750091522932],"svg":["500/immunohistochemistry.svg",433616,0.010699375066906214],"powerpoint":["500/immunohistochemistry.pptx",50636,0.035638249944895506],"eurooffice":["500/immunohistochemistry-eurooffice.pptx",61585,0.03689379198476672],"epub":["500/immunohistochemistry.epub",174790,0.8165102498605847]}},"2000":{"ssim":0.7298169732093811,"psnr":26.814172426122354,"time":0.7896064170636237,"exports":{"preview":["2000/immunohistochemistry.png",212347,null],"css":["2000/immunohistochemistry.html",261345,0.03988079191185534],"svg":["2000/immunohistochemistry.svg",1739426,0.04234787495806813],"powerpoint":["2000/immunohistochemistry.pptx",189842,0.13539512502029538],"eurooffice":["2000/immunohistochemistry-eurooffice.pptx",225955,0.1414898750372231],"epub":["2000/immunohistochemistry.epub",353640,0.5068452500272542]}}}},{"id":"logo","size":[384,384],"split":"held_out","fits":{"500":{"ssim":0.828368067741394,"psnr":23.45638897156889,"time":0.4749286670703441,"exports":{"preview":["500/logo.png",122755,null],"css":["500/logo.html",70753,0.01060874992981553],"svg":["500/logo.svg",437149,0.011440041940659285],"powerpoint":["500/logo.pptx",45171,0.03718204190954566],"eurooffice":["500/logo-eurooffice.pptx",58311,0.03868762496858835],"epub":["500/logo.epub",145483,0.9176067500375211]}},"2000":{"ssim":0.9367779493331909,"psnr":30.315620492700216,"time":1.02863287483342,"exports":{"preview":["2000/logo.png",123032,null],"css":["2000/logo.html",263713,0.04094908316619694],"svg":["2000/logo.svg",1749810,0.04289070796221495],"powerpoint":["2000/logo.pptx",170289,0.1385181660298258],"eurooffice":["2000/logo-eurooffice.pptx",218232,0.14386087493039668],"epub":["2000/logo.epub",249746,0.8614716660231352]}}}},{"id":"moon","size":[384,384],"split":"train","fits":{"500":{"ssim":0.9291991591453552,"psnr":37.867210874286116,"time":0.20664620795287192,"exports":{"preview":["500/moon.png",53067,null],"css":["500/moon.html",73698,0.010266165947541595],"svg":["500/moon.svg",432675,0.011031458852812648],"powerpoint":["500/moon.pptx",53806,0.035508916014805436],"eurooffice":["500/moon-eurooffice.pptx",60481,0.036229541990906],"epub":["500/moon.epub",90605,0.32856929185800254]}},"2000":{"ssim":0.9577696919441223,"psnr":41.91124809904966,"time":0.6633624588139355,"exports":{"preview":["2000/moon.png",72066,null],"css":["2000/moon.html",262104,0.0397880831733346],"svg":["2000/moon.svg",1739188,0.04326166701503098],"powerpoint":["2000/moon.pptx",201694,0.14212216599844396],"eurooffice":["2000/moon-eurooffice.pptx",218446,0.15917033283039927],"epub":["2000/moon.epub",228151,0.5306012500077486]}}}},{"id":"page","size":[384,191],"split":"train","fits":{"500":{"ssim":0.634352445602417,"psnr":20.040977365641616,"time":0.23774304194375873,"exports":{"preview":["500/page.png",58701,null],"css":["500/page.html",69441,0.010029749944806099],"svg":["500/page.svg",422012,0.010558417066931725],"powerpoint":["500/page.pptx",38084,0.034755750093609095],"eurooffice":["500/page-eurooffice.pptx",52956,0.03594616614282131],"epub":["500/page.epub",77162,0.2995333750732243]}},"2000":{"ssim":0.8155806064605713,"psnr":25.62219560367589,"time":0.646481707924977,"exports":{"preview":["2000/page.png",80408,null],"css":["2000/page.html",261076,0.039765499997884035],"svg":["2000/page.svg",1694988,0.04179816693067551],"powerpoint":["2000/page.pptx",128283,0.13375575002282858],"eurooffice":["2000/page-eurooffice.pptx",191265,0.14106908394023776],"epub":["2000/page.epub",162900,0.3570474998559803]}}}},{"id":"retina","size":[384,384],"split":"train","fits":{"500":{"ssim":0.8083163499832153,"psnr":30.715464405643548,"time":0.45767050003632903,"exports":{"preview":["500/retina.png",83001,null],"css":["500/retina.html",68056,0.010231625055894256],"svg":["500/retina.svg",425535,0.01088845799677074],"powerpoint":["500/retina.pptx",42352,0.03514591697603464],"eurooffice":["500/retina-eurooffice.pptx",56535,0.036858457839116454],"epub":["500/retina.epub",112827,0.8942500830162317]}},"2000":{"ssim":0.9141839146614075,"psnr":37.32267782038412,"time":1.0196613329462707,"exports":{"preview":["2000/retina.png",105441,null],"css":["2000/retina.html",261957,0.04140162514522672],"svg":["2000/retina.svg",1716432,0.04421179182827473],"powerpoint":["2000/retina.pptx",173829,0.1404810829553753],"eurooffice":["2000/retina-eurooffice.pptx",214489,0.14658933295868337],"epub":["2000/retina.epub",245503,0.9906980409286916]}}}},{"id":"rocket","size":[384,256],"split":"held_out","fits":{"500":{"ssim":0.8240406513214111,"psnr":27.584306158458464,"time":0.2359497919678688,"exports":{"preview":["500/rocket.png",62579,null],"css":["500/rocket.html",73389,0.010326834162697196],"svg":["500/rocket.svg",433443,0.010766959050670266],"powerpoint":["500/rocket.pptx",51413,0.03549408307299018],"eurooffice":["500/rocket-eurooffice.pptx",60868,0.036404999904334545],"epub":["500/rocket.epub",100606,0.6141387498937547]}},"2000":{"ssim":0.9124886393547058,"psnr":32.7482239076386,"time":0.6780691239982843,"exports":{"preview":["2000/rocket.png",83328,null],"css":["2000/rocket.html",264559,0.03982724994421005],"svg":["2000/rocket.svg",1731828,0.043152499943971634],"powerpoint":["2000/rocket.pptx",188748,0.13611833285540342],"eurooffice":["2000/rocket-eurooffice.pptx",220601,0.1411661661695689],"epub":["2000/rocket.epub",233950,0.7591011251788586]}}}},{"id":"stereo_motorcycle","size":[384,259],"split":"train","fits":{"500":{"ssim":0.5378891825675964,"psnr":19.874648880483214,"time":0.27228070911951363,"exports":{"preview":["500/stereo_motorcycle.png",108297,null],"css":["500/stereo_motorcycle.html",69187,0.010176624869927764],"svg":["500/stereo_motorcycle.svg",432373,0.010973208118230104],"powerpoint":["500/stereo_motorcycle.pptx",43204,0.03496999992057681],"eurooffice":["500/stereo_motorcycle-eurooffice.pptx",58486,0.03695391700603068],"epub":["500/stereo_motorcycle.epub",133293,0.4568790409248322]}},"2000":{"ssim":0.7644599676132202,"psnr":24.709015801370594,"time":0.6781554580666125,"exports":{"preview":["2000/stereo_motorcycle.png",140055,null],"css":["2000/stereo_motorcycle.html",260776,0.04035758296959102],"svg":["2000/stereo_motorcycle.svg",1727793,0.0426852498203516],"powerpoint":["2000/stereo_motorcycle.pptx",168247,0.13474424998275936],"eurooffice":["2000/stereo_motorcycle-eurooffice.pptx",219137,0.14188495790585876],"epub":["2000/stereo_motorcycle.epub",264620,0.45115762506611645]}}}},{"id":"text","size":[384,147],"split":"held_out","fits":{"500":{"ssim":0.8344790935516357,"psnr":29.622821092730526,"time":0.17519504204392433,"exports":{"preview":["500/text.png",41840,null],"css":["500/text.html",71739,0.010175416944548488],"svg":["500/text.svg",424716,0.010639459127560258],"powerpoint":["500/text.pptx",46278,0.03499683295376599],"eurooffice":["500/text-eurooffice.pptx",56520,0.03645300003699958],"epub":["500/text.epub",71825,0.1802344999741763]}},"2000":{"ssim":0.9089305400848389,"psnr":35.925665113555795,"time":0.5489621248561889,"exports":{"preview":["2000/text.png",52692,null],"css":["2000/text.html",263907,0.04186862497590482],"svg":["2000/text.svg",1732095,0.043646040838211775],"powerpoint":["2000/text.pptx",196004,0.13968933280557394],"eurooffice":["2000/text-eurooffice.pptx",215991,0.1465080832131207],"epub":["2000/text.epub",203975,0.33216683310456574]}}}}];
+const $ = id => document.getElementById(id);
+const names = {hubble_deep_field:"Hubble deep field",stereo_motorcycle:"Stereo motorcycle",colorwheel:"Colour wheel",immunohistochemistry:"Immunohistochemistry"};
+const title = id => names[id] || id[0].toUpperCase()+id.slice(1);
+const formats = [["css","CSS only"],["svg","SVG"],["powerpoint","PowerPoint"],["eurooffice","EuroOffice"],["epub","EPUB"]];
+const sizes = [500,2000];
+const countLabel = n => n===2000 ? "2,000" : n===500 ? "500" : "Original";
+const path = asset => "fast/"+asset[0];
+const seconds = s => s.toFixed(2)+" s";
+const milliseconds = s => s>=1 ? seconds(s) : Math.max(1,Math.round(s*1000))+" ms";
+const filesize = b => b>=1000000 ? (b/1000000).toFixed(2)+" MB" : Math.round(b/1000)+" KB";
+const cols = (item,fn) => sizes.map(n=>"<td>"+fn(item.fits[n],n)+"</td>").join("");
+let selected = images.findIndex(item=>item.id==="chameleon");
+let pair=[500,2000];
+for (const item of images) {
+  $("which").add(new Option(title(item.id),item.id));
+  const link=document.createElement("a");
+  link.href="#"+item.id;
+  link.className="thumb";
+  link.title=title(item.id);
+  const thumb=new Image();
+  thumb.src="src/"+item.id+".png";
+  thumb.alt=link.title;
+  link.append(thumb);
+  $("strip").append(link);
+  const row=document.querySelector("#all tbody").insertRow();
+  row.innerHTML='<th><a href="#'+item.id+'">'+link.title+'</a></th>'+cols(item,x=>x.ssim.toFixed(4))+cols(item,x=>x.psnr.toFixed(2))+cols(item,x=>seconds(x.time));
+}
+function compare(){
+  const item=images[selected];
+  const [w,h]=item.size;
+  const frame=$("art").parentElement;
+  const scale=Math.min(frame.clientWidth/w,frame.clientHeight/h);
+  $("art").style.width=w*scale+"px";
+  $("art").style.height=h*scale+"px";
+  ["left","right"].forEach((side,i)=>{
+    const n=pair[i];
+    $(side).src=n?path(item.fits[n].exports.preview):"src/"+item.id+".png";
+    $(side).alt=title(item.id)+(n?" with "+countLabel(n)+" shapes":", original");
+    $(side+"Tag").textContent=countLabel(n);
+  });
+  document.querySelectorAll("[data-pair]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.pair===pair.join(",")));
+  slide();
+}
+function slide(){
+  const percent=Number($("slider").value);
+  $("art").style.setProperty("--split",percent+"%");
+  $("slider").setAttribute("aria-valuetext",percent+"% "+countLabel(pair[0])+", "+(100-percent)+"% "+countLabel(pair[1]));
+  $("leftTag").hidden=percent<25;
+  $("rightTag").hidden=percent>75;
+}
+function choose(index){
+  selected=(index+images.length)%images.length;
+  const item=images[selected];
+  $("which").value=item.id;
+  $("ordinal").textContent=String(selected+1).padStart(2,"0")+" / "+images.length;
+  $("meta").innerHTML='<a href="src/'+item.id+'.png" target="_blank" rel="noopener">Original ↗</a> · '+item.size.join(" × ")+" px · "+(item.split==="held_out"?"Held out":"Training image");
+  document.title=title(item.id)+" · SplatThis fast mode";
+  [$("strip"),document.querySelector("#all tbody")].forEach(box=>{
+    [...box.children].forEach((child,i)=>i===selected?child.setAttribute("aria-current","true"):child.removeAttribute("aria-current"));
+  });
+  const active=$("strip").children[selected];
+  $("strip").scrollLeft=active.offsetLeft-$("strip").offsetLeft-($("strip").clientWidth-active.offsetWidth)/2;
+  $("scores").innerHTML=[["Fit time",x=>seconds(x.time)],["SSIM",x=>x.ssim.toFixed(4)],["PSNR",x=>x.psnr.toFixed(2)+" dB"]].map(([label,fn])=>"<tr><th>"+label+"</th>"+cols(item,fn)+"</tr>").join("");
+  $("links").innerHTML=formats.map(([key,label])=>"<tr><th>"+label+"</th>"+cols(item,(fit,n)=>{
+    const file=fit.exports[key];
+    const view=key==="css"||key==="svg";
+    const attrs=view?'target="_blank" rel="noopener"':'download="'+item.id+'-'+n+'-'+key+'.'+file[0].split(".").pop()+'"';
+    return '<a '+attrs+' href="'+path(file)+'" aria-label="'+(view?'Open ':'Download ')+title(item.id)+' '+n+' shapes '+label+'">'+filesize(file[1])+(view?' ↗':' ↓')+'<small>'+milliseconds(file[2])+'</small></a>';
+  })+"</tr>").join("");
+  compare();
+}
+function navigate(id){
+  const index=images.findIndex(x=>x.id===id);
+  if(index>=0)choose(index);
+}
+function change(i){location.hash=images[(i+images.length)%images.length].id;}
+$("prev").onclick=()=>change(selected-1);
+$("next").onclick=()=>change(selected+1);
+$("which").onchange=event=>change(event.target.selectedIndex);
+$("slider").oninput=slide;
+document.querySelectorAll("[data-pair]").forEach(b=>b.onclick=()=>{
+  pair=b.dataset.pair.split(",").map(Number);
+  $("slider").value=50;
+  compare();
+});
+$("all").onclick=event=>{
+  const link=event.target.closest("a");
+  if(link){navigate(link.hash.slice(1));$("strip").scrollIntoView({block:"start"});}
+};
+window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)));
+choose(selected);
+navigate(location.hash.slice(1));
+new ResizeObserver(compare).observe($("art").parentElement);
 </script>
-</body>
-</html>
+</body></html>

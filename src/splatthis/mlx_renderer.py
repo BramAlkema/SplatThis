@@ -6,6 +6,7 @@ in environments where `mlx` is installed.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any, Optional, Sequence, Union
 
@@ -17,6 +18,11 @@ from .mlx_runtime import is_mlx_available, require_mlx
 from .splat import GaussianSplat, render_importance_for_raw
 
 ArrayLike = Union[np.ndarray, Any]
+
+# Bound the per-batch pixel × layer arrays even when many splats overlap.
+DEFAULT_BATCH_TILE_COUNT = 128
+_MAX_BATCH_SAMPLES = 1 << 20
+_MIN_GROUP_CAPACITY = 8
 
 
 @dataclass(frozen=True)
@@ -30,6 +36,7 @@ class MlxTilePlan:
     tiles_y: int
     max_active: int
     tile_size: int
+    tile_groups: tuple[Any, ...] = ()
 
 
 def _require_mlx() -> Any:
@@ -109,7 +116,7 @@ class MlxBatchedGaussianRenderer:
         width: int,
         height: int,
         tile_size: int = 16,
-        batch_tile_count: int = 8,
+        batch_tile_count: int = DEFAULT_BATCH_TILE_COUNT,
         blend_mode: str = "alpha-over",
         normalized_top_k: int = 10,
         background_color: Optional[Sequence[float]] = None,
@@ -122,6 +129,9 @@ class MlxBatchedGaussianRenderer:
         pptx_sigma_scale: float = 0.92,
     ):
         mlx = _require_mlx()
+        # The device was probed above. Avoid another synchronous Metal
+        # allocation in every tile batch and blend operation.
+        self._mlx = mlx
         self.width = int(width)
         self.height = int(height)
         self.tile_size = int(max(1, tile_size))
@@ -169,7 +179,7 @@ class MlxBatchedGaussianRenderer:
     def build_plan(self, table: ArrayLike) -> MlxTilePlan:
         """Build a static tile plan from current splat geometry."""
 
-        mlx = _require_mlx()
+        mlx = self._mlx
         table_np = _as_numpy_table(table)
         tiles_x = (self.width + self.tile_size - 1) // self.tile_size
         tiles_y = (self.height + self.tile_size - 1) // self.tile_size
@@ -278,7 +288,20 @@ class MlxBatchedGaussianRenderer:
             indices_np[kept_tiles, kept_slots] = kept_splats.astype(np.int32)
             mask_np[kept_tiles, kept_slots] = 1.0
 
+        # Group sparse and dense tiles separately so that sparse tiles never
+        # pay for the busiest tile's padding. Keep the original order of all
+        # layers within a tile. The first group includes empty tiles.
+        tile_groups = []
+        if self.blend_mode == "alpha-over" and max_active > _MIN_GROUP_CAPACITY:
+            counts = np.minimum(tile_counts, max_active)
+            lower, upper = -1, _MIN_GROUP_CAPACITY
+            while lower < max_active:
+                ids = np.flatnonzero((counts > lower) & (counts <= upper))
+                tile_groups.append(mlx.array(ids.astype(np.int32)))
+                lower, upper = upper, upper * 2
+
         return MlxTilePlan(
+            tile_groups=tuple(tile_groups),
             indices=mlx.array(indices_np),
             mask=mlx.array(mask_np),
             order=mlx.array(order_np),
@@ -297,7 +320,7 @@ class MlxBatchedGaussianRenderer:
         tests/unit/test_mlx_renderer.py.
         """
 
-        mlx = _require_mlx()
+        mlx = self._mlx
         # One fused multiply by a cached gain row rather than slicing the
         # table apart and concatenating it back on every render.
         if self._pptx_gradient_gain is None:
@@ -314,7 +337,7 @@ class MlxBatchedGaussianRenderer:
         MLX ops, so it composes with mx.compile.
         """
 
-        mlx = _require_mlx()
+        mlx = self._mlx
         sigma_scaled = mlx.maximum(table_mx[:, 2:4] * self.pptx_sigma_scale, 1e-4)
         raw_alpha = mlx.clip(table_mx[:, 9], 0.0, 1.0)
         center_opacity = mlx.clip(
@@ -349,7 +372,7 @@ class MlxBatchedGaussianRenderer:
         rendering; see _apply_pptx_softedge_transform.
         """
 
-        mlx = _require_mlx()
+        mlx = self._mlx
         table_mx = mlx.array(table) if isinstance(table, np.ndarray) else table
         if plan is None:
             plan = self.build_plan(table)
@@ -377,22 +400,33 @@ class MlxBatchedGaussianRenderer:
                 return mlx_srgb_to_linear(rendered) if srgb_mode else rendered
 
             sorted_table = table_mx[plan.order]
-            local_y, local_x = mlx.meshgrid(
-                mlx.arange(self.tile_size, dtype=mlx.float32),
-                mlx.arange(self.tile_size, dtype=mlx.float32),
-                indexing="ij",
-            )
-            local = mlx.stack([local_x, local_y], axis=-1)
+            local = mlx.arange(self.tile_size, dtype=mlx.float32)
             num_tiles = plan.tiles_x * plan.tiles_y
-            tile_ids_all = mlx.arange(num_tiles, dtype=mlx.int32)
+            groups = plan.tile_groups or (mlx.arange(num_tiles, dtype=mlx.int32),)
             outputs = []
-
-            for start in range(0, num_tiles, self.batch_tile_count):
-                end = min(start + self.batch_tile_count, num_tiles)
-                ids = tile_ids_all[start:end]
-                outputs.append(self._render_tile_batch(ids, local, sorted_table, plan))
+            for index, ids in enumerate(groups):
+                capacity = plan.max_active
+                if plan.tile_groups:
+                    capacity = min(capacity, _MIN_GROUP_CAPACITY << index)
+                samples = self.tile_size**2 * capacity
+                batch = min(
+                    self.batch_tile_count, max(1, _MAX_BATCH_SAMPLES // samples)
+                )
+                for start in range(0, ids.shape[0], batch):
+                    outputs.append(
+                        self._render_tile_batch(
+                            ids[start : start + batch],
+                            local,
+                            sorted_table,
+                            plan,
+                            capacity,
+                        )
+                    )
 
             tiles = mlx.concatenate(outputs, axis=0)
+            if plan.tile_groups:
+                # Restore row-major tile order before cropping the edge tiles.
+                tiles = tiles[mlx.argsort(mlx.concatenate(groups))]
             padded = mlx.reshape(
                 tiles,
                 (plan.tiles_y, plan.tiles_x, self.tile_size, self.tile_size, 3),
@@ -413,22 +447,17 @@ class MlxBatchedGaussianRenderer:
         local: Any,
         sorted_table: Any,
         plan: MlxTilePlan,
+        capacity: int,
     ) -> Any:
-        mlx = _require_mlx()
+        mlx = self._mlx
         batch_size = ids.shape[0]
         tile_y = ids // plan.tiles_x
         tile_x = ids - tile_y * plan.tiles_x
-        origins = mlx.stack(
-            [
-                tile_x.astype(mlx.float32) * self.tile_size,
-                tile_y.astype(mlx.float32) * self.tile_size,
-            ],
-            axis=-1,
-        )
-        coords = mlx.expand_dims(local, 0) + mlx.reshape(origins, (batch_size, 1, 1, 2))
+        xs = tile_x[:, None].astype(mlx.float32) * self.tile_size + local
+        ys = tile_y[:, None].astype(mlx.float32) * self.tile_size + local
 
-        active_idx = plan.indices[ids]
-        active_mask = plan.mask[ids]
+        active_idx = plan.indices[ids, :capacity]
+        active_mask = plan.mask[ids, :capacity]
         active = sorted_table[active_idx]
         mu = active[:, :, 0:2]
         sx = mlx.maximum(active[:, :, 2], 1e-4)
@@ -437,33 +466,29 @@ class MlxBatchedGaussianRenderer:
         colors = active[:, :, 6:9]
         alphas = active[:, :, 9]
 
-        delta = mlx.expand_dims(coords, 3) - mlx.reshape(
-            mu,
-            (batch_size, 1, 1, plan.max_active, 2),
-        )
-        dx = delta[..., 0]
-        dy = delta[..., 1]
-        cos_t = mlx.reshape(mlx.cos(theta), (batch_size, 1, 1, plan.max_active))
-        sin_t = mlx.reshape(mlx.sin(theta), (batch_size, 1, 1, plan.max_active))
+        # Broadcast independent axes instead of storing an x,y pair for
+        # every pixel of every active ellipse.
+        dx = xs[:, None, :, None] - mu[:, None, None, :, 0]
+        dy = ys[:, :, None, None] - mu[:, None, None, :, 1]
+        cos_t = mlx.reshape(mlx.cos(theta), (batch_size, 1, 1, capacity))
+        sin_t = mlx.reshape(mlx.sin(theta), (batch_size, 1, 1, capacity))
         u = cos_t * dx + sin_t * dy
         v = -sin_t * dx + cos_t * dy
-        inv_sx2 = 1.0 / mlx.square(mlx.reshape(sx, (batch_size, 1, 1, plan.max_active)))
-        inv_sy2 = 1.0 / mlx.square(mlx.reshape(sy, (batch_size, 1, 1, plan.max_active)))
+        inv_sx2 = 1.0 / mlx.square(mlx.reshape(sx, (batch_size, 1, 1, capacity)))
+        inv_sy2 = 1.0 / mlx.square(mlx.reshape(sy, (batch_size, 1, 1, capacity)))
         weights = mlx.exp(-0.5 * (u * u * inv_sx2 + v * v * inv_sy2))
-        weights = weights * mlx.reshape(
-            active_mask, (batch_size, 1, 1, plan.max_active)
-        )
+        weights = weights * mlx.reshape(active_mask, (batch_size, 1, 1, capacity))
 
         if self.blend_mode == "weighted":
             return self._render_weighted_batch(
-                weights, colors, alphas, batch_size, plan.max_active
+                weights, colors, alphas, batch_size, capacity
             )
         if self.blend_mode == "normalized-topk":
             return self._render_normalized_topk_batch(
-                weights, colors, batch_size, plan.max_active
+                weights, colors, batch_size, capacity
             )
         return self._render_alpha_over_batch(
-            weights, colors, alphas, batch_size, plan.max_active
+            weights, colors, alphas, batch_size, capacity
         )
 
     def _render_normalized_topk_batch(
@@ -480,7 +505,7 @@ class MlxBatchedGaussianRenderer:
         drawing order do not participate in the equation.
         """
 
-        mlx = _require_mlx()
+        mlx = self._mlx
         k = min(self.normalized_top_k, max_active)
         split = max_active - k
         selected_indices = mlx.argpartition(weights, split, axis=-1)[..., -k:]
@@ -517,7 +542,7 @@ class MlxBatchedGaussianRenderer:
         batch_size: int,
         max_active: int,
     ) -> Any:
-        mlx = _require_mlx()
+        mlx = self._mlx
         weighted = weights * mlx.reshape(alphas, (batch_size, 1, 1, max_active))
         total_weight = mlx.sum(weighted, axis=-1, keepdims=True)
         weighted_colors = mlx.expand_dims(weighted, -1) * mlx.reshape(
@@ -539,26 +564,23 @@ class MlxBatchedGaussianRenderer:
         batch_size: int,
         max_active: int,
     ) -> Any:
-        mlx = _require_mlx()
+        mlx = self._mlx
         density = mlx.maximum(
             weights * mlx.reshape(alphas, (batch_size, 1, 1, max_active)), 0.0
         )
         alpha_layers = 1.0 - mlx.exp(-density)
-        one_minus = mlx.clip(1.0 - alpha_layers, 1e-6, 1.0)
-        seed = mlx.ones(
-            (batch_size, self.tile_size, self.tile_size, 1),
-            dtype=mlx.float32,
-        )
-        prefix = mlx.cumprod(mlx.concatenate([seed, one_minus], axis=-1), axis=-1)[
-            ..., :-1
-        ]
+        # Transmittance before layer i is exp(-sum(density[:i])).
+        # An exclusive scan avoids differentiating a cumulative product.
+        # Preserve the old lower bound on each layer's transmittance.
+        log_transmission = mlx.maximum(-density, math.log(1e-6))
+        prefix = mlx.exp(mlx.cumsum(log_transmission, axis=-1, inclusive=False))
         contributions = prefix * alpha_layers
         output = mlx.sum(
             mlx.expand_dims(contributions, -1)
             * mlx.reshape(colors, (batch_size, 1, 1, max_active, 3)),
             axis=3,
         )
-        remaining = mlx.prod(one_minus, axis=-1, keepdims=True)
+        remaining = mlx.exp(mlx.sum(log_transmission, axis=-1, keepdims=True))
         background = mlx.reshape(self.background, (1, 1, 1, 3))
         return mlx.clip(output + remaining * background, 0.0, 1.0)
 

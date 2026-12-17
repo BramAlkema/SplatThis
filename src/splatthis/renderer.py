@@ -5,12 +5,13 @@ The project intentionally ships one portable PyTorch renderer.
 """
 
 import logging
-from typing import List, Literal, Optional, Tuple, Union
+from typing import Callable, List, Literal, Optional, Tuple, Union
 
 import numpy as np
 import torch
 import torch.nn as nn
 
+from .color import linear_to_srgb_float32, srgb_to_linear_float32
 from .splat import GaussianSplat
 
 logger = logging.getLogger(__name__)
@@ -236,7 +237,7 @@ class GaussianRenderer(nn.Module):
         background_tile = self.background.view(1, 1, 3).to(device)
         output = background_tile.expand(self.height, self.width, 3).clone()
 
-        # Higher-importance splats are composited later (front-most).
+        # Smaller keys are front-most in the transmittance product.
         order = torch.argsort(importance, descending=False)
         mu = mu[order]
         sx = sx[order]
@@ -593,35 +594,47 @@ class L1SSIMLoss(nn.Module):
         self.c1 = 0.01**2
         self.c2 = 0.03**2
 
+    def _values(self, rgb: torch.Tensor) -> torch.Tensor:
+        return torch_linear_rgb_to_oklab(rgb) if self.color_space == "oklab" else rgb
+
+    def _structural(self, values: torch.Tensor) -> torch.Tensor:
+        # Use only lightness for OKLab. Its signed chroma channels are unsuitable
+        # for SSIM's luminance constants.
+        return values[..., :1] if self.color_space == "oklab" else values
+
+    def prepare_target(
+        self, target: torch.Tensor
+    ) -> Callable[[torch.Tensor], torch.Tensor]:
+        """Bind an immutable target for the lifetime of one optimisation stage."""
+        if target.requires_grad:
+            # Each backward pass needs its own graph for differentiable targets.
+            return lambda rendered: self(rendered, target)
+        fixed = self._values(target)
+        moments = self._moments(self._structural(fixed))
+        return lambda rendered: self._evaluate(rendered, fixed, moments)
+
     def forward(self, rendered: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-        if self.color_space == "oklab":
-            r_lab = torch_linear_rgb_to_oklab(rendered)
-            t_lab = torch_linear_rgb_to_oklab(target)
-            l1_loss = torch.mean(torch.abs(r_lab - t_lab))
-            # SSIM only on the L (lightness) channel: OKLab a/b are small and
-            # signed, so the c1/c2 constants (tuned for [0,1] ranges) make the
-            # SSIM term on a/b near-meaningless. L is ~[0,1] and structural.
-            ssim = self._global_ssim(r_lab[..., 0:1], t_lab[..., 0:1])
-        else:
-            l1_loss = torch.mean(torch.abs(rendered - target))
-            ssim = self._global_ssim(rendered, target)
-        dssim = 1.0 - ssim
-        return self.l1_weight * l1_loss + self.ssim_weight * dssim
+        fixed = self._values(target)
+        return self._evaluate(rendered, fixed, self._moments(self._structural(fixed)))
+
+    def _evaluate(self, rendered, fixed, moments) -> torch.Tensor:
+        values = self._values(rendered)
+        l1_loss = torch.mean(torch.abs(values - fixed))
+        ssim = self._ssim_from_moments(self._moments(self._structural(values)), moments)
+        return self.l1_weight * l1_loss + self.ssim_weight * (1.0 - ssim)
+
+    @staticmethod
+    def _moments(x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        mean = torch.mean(x, dim=(0, 1))
+        centered = x - mean.view(1, 1, -1)
+        return mean, centered, torch.mean(centered * centered, dim=(0, 1))
 
     def _global_ssim(self, x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
-        """
-        Compute a simple global SSIM over spatial dimensions per channel.
+        return self._ssim_from_moments(self._moments(x), self._moments(y))
 
-        Returns scalar in [-1, 1] (clamped).
-        """
-        mu_x = torch.mean(x, dim=(0, 1))
-        mu_y = torch.mean(y, dim=(0, 1))
-
-        x_centered = x - mu_x.view(1, 1, -1)
-        y_centered = y - mu_y.view(1, 1, -1)
-
-        sigma_x = torch.mean(x_centered * x_centered, dim=(0, 1))
-        sigma_y = torch.mean(y_centered * y_centered, dim=(0, 1))
+    def _ssim_from_moments(self, left, right) -> torch.Tensor:
+        mu_x, x_centered, sigma_x = left
+        mu_y, y_centered, sigma_y = right
         sigma_xy = torch.mean(x_centered * y_centered, dim=(0, 1))
 
         numerator = (2.0 * mu_x * mu_y + self.c1) * (2.0 * sigma_xy + self.c2)
@@ -639,6 +652,7 @@ def render_splats_numpy(
     height: int,
     background_linear_rgb: Optional[np.ndarray] = None,
     footprint_sigma: float = 3.0,
+    compositing_space: str = "linear",
 ) -> np.ndarray:
     """
     Simple NumPy renderer for validation and debugging.
@@ -666,6 +680,8 @@ def render_splats_numpy(
             .copy()
         )
 
+    if compositing_space == "srgb":
+        background = linear_to_srgb_float32(background)
     # Create output image and transmittance for alpha-over.
     output = np.zeros((height, width, 3), dtype=np.float32)
     transmittance = np.ones((height, width), dtype=np.float32)
@@ -681,8 +697,11 @@ def render_splats_numpy(
         sy = max(float(raw.sy), 1e-4)
         theta = float(raw.theta)
 
-        radius_x = max(1, int(np.ceil(max(1.0, footprint_sigma) * sx)))
-        radius_y = max(1, int(np.ceil(max(1.0, footprint_sigma) * sy)))
+        cos_t = float(np.cos(theta))
+        sin_t = float(np.sin(theta))
+        extent = max(1.0, footprint_sigma)
+        radius_x = int(np.ceil(extent * np.hypot(sx * cos_t, sy * sin_t)))
+        radius_y = int(np.ceil(extent * np.hypot(sx * sin_t, sy * cos_t)))
         x0 = max(0, int(np.floor(cx - radius_x)))
         x1 = min(width, int(np.ceil(cx + radius_x + 1)))
         y0 = max(0, int(np.floor(cy - radius_y)))
@@ -695,8 +714,6 @@ def render_splats_numpy(
         gx, gy = np.meshgrid(xs, ys)
         dx = gx - cx
         dy = gy - cy
-        cos_t = float(np.cos(theta))
-        sin_t = float(np.sin(theta))
         u = cos_t * dx + sin_t * dy
         v = -sin_t * dx + cos_t * dy
         quadratic = (u * u) / (sx * sx) + (v * v) / (sy * sy)
@@ -707,8 +724,12 @@ def render_splats_numpy(
         contrib = local_trans * layer_alpha
         color = np.array([raw.r, raw.g, raw.b], dtype=np.float32).reshape(1, 1, 3)
 
+        if compositing_space == "srgb":
+            color = linear_to_srgb_float32(color)
         output[y0:y1, x0:x1] += contrib[..., None] * color
         transmittance[y0:y1, x0:x1] = local_trans * (1.0 - layer_alpha)
 
     output += transmittance[..., None] * background.reshape(1, 1, 3)
+    if compositing_space == "srgb":
+        return srgb_to_linear_float32(output)
     return np.clip(output, 0.0, 1.0).astype(np.float32)

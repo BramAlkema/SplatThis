@@ -16,5 +16,6 @@ build/
 dist/
 tmp/
 *.svg
+!docs/corpus/fast/*/*.svg
 *.raw.json
 run_manifest.json

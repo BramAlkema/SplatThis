@@ -8,6 +8,7 @@ import pytest
 from PIL import Image
 
 from splatthis.browser_capture import read_svg_pixel_size
+from splatthis.epub_export import save_epub_with_splats
 from splatthis.io import render_splats_preview_png, save_svg
 from splatthis.population_embed import (
     decode_population,
@@ -74,13 +75,16 @@ def test_population_envelope_round_trip():
     _assert_population_matches(decode_population(encode_population(_splats())))
 
 
-def test_svg_and_pptx_population_carriers_round_trip(tmp_path):
+def test_svg_epub_and_pptx_population_carriers_round_trip(tmp_path):
     svg = tmp_path / "scene.svg"
+    epub = tmp_path / "scene.epub"
     pptx = tmp_path / "scene.pptx"
     save_svg(_splats(), 64, 48, str(svg), embed_population=True)
+    save_epub_with_splats(_splats(), 64, 48, epub, embed_population=True)
     save_pptx_with_splats(_splats(), 64, 48, str(pptx), embed_population=True)
 
     _assert_population_matches(load_population(str(svg)))
+    _assert_population_matches(load_population(str(epub)))
     _assert_population_matches(population_from_pptx(str(pptx)))
 
 

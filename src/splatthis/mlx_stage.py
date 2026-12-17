@@ -20,7 +20,12 @@ from .mlx_optimizer import (
     table_to_splats,
     tree_to_numpy_table,
 )
-from .mlx_renderer import MlxBatchedGaussianRenderer, MlxTilePlan, splats_to_numpy_table
+from .mlx_renderer import (
+    DEFAULT_BATCH_TILE_COUNT,
+    MlxBatchedGaussianRenderer,
+    MlxTilePlan,
+    splats_to_numpy_table,
+)
 from .mlx_runtime import is_mlx_available, require_mlx
 from .optimizer import DEFAULT_LEARNING_RATES
 from .splat import GaussianSplat
@@ -39,7 +44,7 @@ def _array_scalar(value: Any) -> float:
 @dataclass(frozen=True)
 class MlxRendererConfig:
     tile_size: int = 16
-    batch_tile_count: int = 8
+    batch_tile_count: int = DEFAULT_BATCH_TILE_COUNT
     blend_mode: str = "alpha-over"
     normalized_top_k: int = 10
     background_color: Tuple[float, float, float] = (0.0, 0.0, 0.0)
@@ -216,19 +221,21 @@ def optimize_stage_mlx(
     grad_clip_norm = stage_config.grad_clip_norm
 
     # Compiled train_step: render + loss + grad + Adam + constrain, fused.
-    # The compile cache keys on (plan.indices.shape[1] == max_active); pin
-    # `max_active_splats_per_tile` if you want zero recompiles across rebuilds.
+    # Pass group membership explicitly so a rebuilt plan with unchanged
+    # array shapes never reuses stale tile IDs from an earlier trace.
     def _loss_with_plan(
         tree: Dict[str, Any],
         plan_indices: Any,
         plan_mask: Any,
         plan_order: Any,
+        tile_groups: tuple[Any, ...],
     ) -> Any:
         max_active = int(plan_indices.shape[1])
         plan_inner = MlxTilePlan(
             indices=plan_indices,
             mask=plan_mask,
             order=plan_order,
+            tile_groups=tile_groups,
             tiles_x=tiles_x_const,
             tiles_y=tiles_y_const,
             max_active=max_active,
@@ -248,8 +255,11 @@ def optimize_stage_mlx(
         plan_indices: Any,
         plan_mask: Any,
         plan_order: Any,
+        tile_groups: tuple[Any, ...],
     ) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any], Any, Any, Any, Any]:
-        loss, grads = _value_and_grad(tree, plan_indices, plan_mask, plan_order)
+        loss, grads = _value_and_grad(
+            tree, plan_indices, plan_mask, plan_order, tile_groups
+        )
         total_sq = mlx.array(0.0, dtype=mlx.float32)
         for grad in grads.values():
             total_sq = total_sq + mlx.sum(grad * grad)
@@ -285,7 +295,9 @@ def optimize_stage_mlx(
 
     compiled_train_step = mlx.compile(_train_step)
 
-    start_loss_arr = _loss_with_plan(trainable, plan.indices, plan.mask, plan.order)
+    start_loss_arr = _loss_with_plan(
+        trainable, plan.indices, plan.mask, plan.order, plan.tile_groups
+    )
     mlx.eval(start_loss_arr)
     start_loss = _array_scalar(start_loss_arr)
     best_loss_arr = start_loss_arr
@@ -350,6 +362,7 @@ def optimize_stage_mlx(
             plan.indices,
             plan.mask,
             plan.order,
+            plan.tile_groups,
         )
         # Track best entirely MLX-side; no host sync per iter.
         is_better = loss_arr < best_loss_arr
@@ -394,6 +407,9 @@ def optimize_stage_mlx(
                             num_iters,
                             decay_ratio,
                         )
+        if should_stop is not None:
+            # Time checks must include actual GPU work, not just lazy dispatch.
+            mlx.eval(*trainable.values(), best_loss_arr)
         iter_elapsed = time.perf_counter() - iter_t0
         iter_times.append(iter_elapsed)
         iterations_run = iteration + 1
@@ -427,7 +443,9 @@ def optimize_stage_mlx(
     # final post-step tree is unmeasured; on a still-descending loss tail it
     # is the true best. One extra forward pass closes that gap.
     if iterations_run > 0:
-        final_loss_arr = _loss_with_plan(trainable, plan.indices, plan.mask, plan.order)
+        final_loss_arr = _loss_with_plan(
+            trainable, plan.indices, plan.mask, plan.order, plan.tile_groups
+        )
         final_better = final_loss_arr < best_loss_arr
         best_loss_arr = mlx.where(final_better, final_loss_arr, best_loss_arr)
         best_tree = {

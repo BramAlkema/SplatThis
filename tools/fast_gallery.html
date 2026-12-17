@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SplatThis · Fast mode gallery</title>
+<meta name="description" content="Compare 500 and 2,000 editable ellipses across 21 images. Explore CSS-only HTML, SVG, PowerPoint, EuroOffice and EPUB exports.">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172a2c;--paper:#f8f8f4;--rule:#d8e0de;--muted:#516567;--green:#006454;--pale:#e1f3eb}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.5 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--green);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+button,input,select{font:inherit;color:inherit;cursor:pointer}
+button{border:0;background:transparent}
+:focus-visible{outline:3px solid #e46725;outline-offset:3px}
+.top,main,footer{max-width:1190px;margin:auto;padding:0 28px}
+header{border-bottom:1px solid var(--rule)}
+.top,.brand,nav,.headline,.pick,.controls,.summary,.chapter{display:flex;align-items:center;gap:12px}
+.top,.headline,.controls{justify-content:space-between}
+.top{min-height:68px}
+.brand{font-size:21px;font-weight:780;letter-spacing:-.8px;gap:9px}
+.brand small{font-size:12px;letter-spacing:.03em;color:var(--green);background:var(--pale);border-radius:5px;padding:3px 6px}
+nav{gap:24px;font-size:14px;font-weight:550}
+nav a,.pick a{color:var(--ink);text-decoration:none}
+nav a:hover,.pick a:hover{text-decoration:underline}
+.headline{margin:26px 0 17px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,3.8vw,42px);line-height:1.1;letter-spacing:-.05em}
+h2{font-size:23px;letter-spacing:-.035em;line-height:1.25}
+.summary{gap:20px;font-size:14px;color:var(--muted)}
+.summary strong{font-size:18px;color:var(--ink);letter-spacing:-.03em}
+#strip{display:grid;grid-template-columns:repeat(21,minmax(44px,1fr));gap:7px;overflow-x:auto;padding:5px;margin:0 -5px;scrollbar-width:thin}
+.thumb{position:relative;display:block;aspect-ratio:1;overflow:hidden;border-radius:8px;background:#d9e3de;opacity:.76}
+.thumb:hover,.thumb[aria-current]{opacity:1}
+.thumb[aria-current]{outline:3px solid var(--green);outline-offset:2px}
+.thumb img{width:100%;height:100%;display:block;object-fit:cover}
+.controls{margin:16px 0 17px}
+.pick{gap:6px;min-width:0}
+.pick button{height:34px;width:34px;border-radius:50%;border:1px solid #cbd6d3;background:#fff;line-height:1;font-size:19px}
+.pick button:hover{background:var(--pale)}
+#which{width:auto;max-width:min(40vw,265px);border:0;background:transparent;font-size:19px;font-weight:700;letter-spacing:-.03em;padding:3px}
+#ordinal{color:var(--muted);font-size:13px;margin:0 8px;white-space:nowrap}
+#meta{color:var(--muted);font-size:14px}
+.board{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(20px,3vw,44px);align-items:start}
+.visual{min-width:0}
+.stage{display:grid;place-items:center;background:#e6ebe7;border-radius:16px;overflow:hidden;aspect-ratio:1.18}
+#art{position:relative;display:grid;grid-template:1fr/1fr;isolation:isolate;overflow:hidden;max-width:100%;max-height:100%;--split:50%;user-select:none;touch-action:pan-y}
+#art img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.tag{position:absolute;top:12px;background:rgba(13,28,30,.82);color:white;font-size:12px;font-weight:600;letter-spacing:.015em;border-radius:6px;padding:4px 9px;pointer-events:none}
+#leftTag{left:12px}#rightTag{right:12px}
+.divider{pointer-events:none;position:absolute;left:var(--split);top:0;bottom:0;width:2px;transform:translateX(-1px);background:white;box-shadow:0 0 5px #0005}
+.divider span{display:grid;place-items:center;position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:white;color:#1c3e3a;box-shadow:0 3px 12px #0003;font-weight:bold;font-size:19px}
+#slider{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:ew-resize;touch-action:pan-y}
+#art:focus-within .divider span{outline:4px solid #ef7c39}
+.switch{display:flex;background:#e5ebe8;gap:4px;padding:4px;border-radius:10px;margin-top:12px}
+.switch button{font-size:13px;padding:8px 2px;flex:1;font-weight:650;color:#385153;border-radius:7px}
+.switch button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #1232;color:var(--green)}
+.hint,.note,footer{font-size:13px;color:var(--muted)}
+.hint{margin-top:8px;text-align:center}
+figcaption{margin-bottom:18px}
+figure{margin:0}
+.results{min-width:0}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:right}
+th,td{padding:9px 5px;border-bottom:1px solid var(--rule)}
+th{text-align:left;font-weight:520}
+thead th{text-align:right;font-size:14px;font-weight:650;color:var(--green)}
+thead th:first-child{text-align:left;font-size:17px;font-weight:720;color:var(--ink);letter-spacing:-.03em}
+thead th,thead td{border-bottom:1px solid #9aafab;padding-top:0}
+.metrics{table-layout:fixed;margin-bottom:26px}
+.metrics td{font-weight:650}
+.metrics th:first-child,.exports th:first-child{width:35%}
+.exports{table-layout:fixed}
+.exports tbody td{padding:4px}
+.exports a{display:block;color:var(--green);border-radius:6px;padding:6px 4px;line-height:1.5;text-decoration:none;font-size:14px;font-weight:650}
+.exports a:hover{background:var(--pale)}
+.exports small{display:block;font-size:12px;line-height:1.15;color:var(--muted);font-weight:450}
+.note{margin-top:10px}
+.chapter{justify-content:space-between;align-items:baseline;margin:34px 0 14px;padding-top:26px;border-top:1px solid var(--rule)}
+.chapter a{font-size:14px}
+#method{scroll-margin:20px}
+.method{display:grid;grid-template-columns:1fr 1fr;gap:32px;font-size:15px;color:#425657}
+.method p+p{margin-top:10px}
+details{margin-top:24px;border:1px solid var(--rule);background:white;border-radius:12px;padding:14px 18px}
+summary{font-weight:650;cursor:pointer}
+.scroll{overflow:auto}
+#all{margin-top:18px;white-space:nowrap;font-size:14px}
+#all th,#all td{padding:8px}
+#all th:first-child{font-size:14px}
+#all tr[aria-current]{background:var(--pale)}
+footer{margin-top:26px;margin-bottom:40px}
+noscript{display:block;padding:18px;background:var(--pale)}
+@media(max-width:850px){
+  .top,main,footer{padding:0 17px}.summary{gap:12px}.summary span:last-child{display:none}
+  .board{gap:18px}.switch button{font-size:12px}.stage{aspect-ratio:1}
+  #meta{font-size:13px}.exports a{font-size:13px}
+}
+@media(max-width:720px){
+  .board,.method{grid-template-columns:1fr;gap:20px}
+  .top{min-height:58px}.brand{font-size:18px}.brand small,nav a:last-child{display:none}
+  nav{font-size:13px;gap:14px}.headline{margin:19px 0 10px}.summary{font-size:12px}.summary strong{font-size:14px}.summary span:nth-child(2){display:none}
+  .controls{flex-direction:column;align-items:flex-start;gap:6px;margin:10px 0}
+  .pick{width:100%;gap:5px}#which{flex:1;max-width:none;min-width:0;font-size:17px}#ordinal{margin:0 4px}
+  .stage{aspect-ratio:1.06}.switch button{font-size:clamp(10px,2.85vw,12px)}.hint{margin-top:5px;font-size:12px}
+  .chapter{flex-wrap:wrap;gap:6px}.method{gap:10px}.exports th{font-size:14px}
+}
+</style>
+</head>
+<body>
+<header><div class="top">
+<div class="brand"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><ellipse cx="12" cy="12" rx="8" ry="13" fill="#007462" transform="rotate(42 12 12)"/><ellipse cx="20" cy="20" rx="8" ry="13" fill="#df7554" transform="rotate(42 20 20)"/><ellipse cx="16" cy="16" rx="6" ry="11" fill="#153d3c" transform="rotate(42 16 16)"/></svg>SplatThis <small>__VERSION__</small></div>
+<nav aria-label="Gallery"><a href="#method">Method</a><a href="0.3.2.html">Original study ↗</a><a href="https://github.com/BramAlkema/SplatThis">GitHub ↗</a></nav>
+</div></header>
+<main>
+<div class="headline"><h1>Fast mode gallery</h1><div class="summary"><span><strong>21</strong> images</span><span><strong>42</strong> fits</span><span><strong>210</strong> exports</span></div></div>
+<noscript>Enable JavaScript to compare fits, or open the <a href="0.3.2.html">original study</a>. Individual <a href="fast/2000/chameleon.html">CSS files</a> work without scripts.</noscript>
+<div id="strip" role="group" aria-label="Choose a photograph or test image"></div>
+<div class="controls">
+<div class="pick">
+<button type="button" id="prev" aria-label="Previous image">←</button>
+<button type="button" id="next" aria-label="Next image">→</button>
+<span id="ordinal"></span><select id="which" aria-label="Image"></select>
+</div>
+<p id="meta"></p>
+</div>
+<div class="board">
+<figure class="visual">
+<div class="stage"><div id="art">
+<img id="right" alt=""><img id="left" alt="">
+<span id="leftTag" class="tag"></span><span id="rightTag" class="tag"></span>
+<div class="divider"><span>↔</span></div>
+<input id="slider" type="range" min="0" max="100" value="50" aria-label="Visible percentage of the left image">
+</div></div>
+<div class="switch" aria-label="Comparison" role="group">
+<button data-pair="500,2000" aria-pressed="true">500 vs 2,000</button>
+<button data-pair="0,500" aria-pressed="false">Original vs 500</button>
+<button data-pair="0,2000" aria-pressed="false">Original vs 2,000</button>
+</div>
+<figcaption class="hint">Drag the divider or use the arrow keys to inspect detail.</figcaption>
+</figure>
+<div class="results">
+<table class="metrics" aria-label="Fitting time and preview quality">
+<thead><tr><th>Preview</th><th>500 shapes</th><th>2,000 shapes</th></tr></thead>
+<tbody id="scores"></tbody>
+</table>
+<table class="exports" aria-label="Download files and compare export times">
+<thead><tr><th>Exports</th><th>500 shapes</th><th>2,000 shapes</th></tr></thead>
+<tbody id="links"></tbody>
+</table>
+<p class="note">Each link shows file size and export time. CSS and SVG open in a new tab. Both slide formats contain editable ellipses.</p>
+</div>
+</div>
+<div class="chapter" id="method"><h2>How to read the comparison</h2><a href="fast/measurements.json" download>Download the measurements ↓</a></div>
+<div class="method">
+<div>
+<p>Fast mode places ellipses and applies one learned CPU correction. Each shape count gets its own fit. The five exports for that count share the same positions, colours and drawing order.</p>
+<p>The slider shows NumPy previews. SSIM measures structural similarity and PSNR measures pixel fidelity. Both use sRGB before PNG rounding. Higher scores indicate a closer match. Browsers and office apps can render gradients differently.</p>
+</div>
+<div>
+<p>We measured each fit once on __MACHINE__. Fit time covers placement and the correction. Export time covers writing one file from the saved scene. Startup, image loading, quality checks and opening files are excluded.</p>
+<p>The models trained on 13 of these images. Eight were held out of training and used in earlier benchmarks. The original study uses different populations and measurements.</p>
+</div>
+</div>
+<details id="ledger"><summary>Scores and fitting times for all 21 images</summary>
+<div class="scroll"><table id="all" aria-label="All fits"><thead><tr><th>Image</th><th>500 SSIM</th><th>2,000 SSIM</th><th>500 PSNR</th><th>2,000 PSNR</th><th>500 time</th><th>2,000 time</th></tr></thead><tbody></tbody></table></div>
+</details>
+</main>
+<footer>SplatThis __VERSION__ · <a href="0.3.2.html">View the preserved 0.3.2 gallery and study</a></footer>
+<script>
+"use strict";
+const images = __GALLERY_DATA__;
+const $ = id => document.getElementById(id);
+const names = {hubble_deep_field:"Hubble deep field",stereo_motorcycle:"Stereo motorcycle",colorwheel:"Colour wheel",immunohistochemistry:"Immunohistochemistry"};
+const title = id => names[id] || id[0].toUpperCase()+id.slice(1);
+const formats = [["css","CSS only"],["svg","SVG"],["powerpoint","PowerPoint"],["eurooffice","EuroOffice"],["epub","EPUB"]];
+const sizes = [500,2000];
+const countLabel = n => n===2000 ? "2,000" : n===500 ? "500" : "Original";
+const path = asset => "fast/"+asset[0];
+const seconds = s => s.toFixed(2)+" s";
+const milliseconds = s => s>=1 ? seconds(s) : Math.max(1,Math.round(s*1000))+" ms";
+const filesize = b => b>=1000000 ? (b/1000000).toFixed(2)+" MB" : Math.round(b/1000)+" KB";
+const cols = (item,fn) => sizes.map(n=>"<td>"+fn(item.fits[n],n)+"</td>").join("");
+let selected = images.findIndex(item=>item.id==="chameleon");
+let pair=[500,2000];
+for (const item of images) {
+  $("which").add(new Option(title(item.id),item.id));
+  const link=document.createElement("a");
+  link.href="#"+item.id;
+  link.className="thumb";
+  link.title=title(item.id);
+  const thumb=new Image();
+  thumb.src="src/"+item.id+".png";
+  thumb.alt=link.title;
+  link.append(thumb);
+  $("strip").append(link);
+  const row=document.querySelector("#all tbody").insertRow();
+  row.innerHTML='<th><a href="#'+item.id+'">'+link.title+'</a></th>'+cols(item,x=>x.ssim.toFixed(4))+cols(item,x=>x.psnr.toFixed(2))+cols(item,x=>seconds(x.time));
+}
+function compare(){
+  const item=images[selected];
+  const [w,h]=item.size;
+  const frame=$("art").parentElement;
+  const scale=Math.min(frame.clientWidth/w,frame.clientHeight/h);
+  $("art").style.width=w*scale+"px";
+  $("art").style.height=h*scale+"px";
+  ["left","right"].forEach((side,i)=>{
+    const n=pair[i];
+    $(side).src=n?path(item.fits[n].exports.preview):"src/"+item.id+".png";
+    $(side).alt=title(item.id)+(n?" with "+countLabel(n)+" shapes":", original");
+    $(side+"Tag").textContent=countLabel(n);
+  });
+  document.querySelectorAll("[data-pair]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.pair===pair.join(",")));
+  slide();
+}
+function slide(){
+  const percent=Number($("slider").value);
+  $("art").style.setProperty("--split",percent+"%");
+  $("slider").setAttribute("aria-valuetext",percent+"% "+countLabel(pair[0])+", "+(100-percent)+"% "+countLabel(pair[1]));
+  $("leftTag").hidden=percent<25;
+  $("rightTag").hidden=percent>75;
+}
+function choose(index){
+  selected=(index+images.length)%images.length;
+  const item=images[selected];
+  $("which").value=item.id;
+  $("ordinal").textContent=String(selected+1).padStart(2,"0")+" / "+images.length;
+  $("meta").innerHTML='<a href="src/'+item.id+'.png" target="_blank" rel="noopener">Original ↗</a> · '+item.size.join(" × ")+" px · "+(item.split==="held_out"?"Held out":"Training image");
+  document.title=title(item.id)+" · SplatThis fast mode";
+  [$("strip"),document.querySelector("#all tbody")].forEach(box=>{
+    [...box.children].forEach((child,i)=>i===selected?child.setAttribute("aria-current","true"):child.removeAttribute("aria-current"));
+  });
+  const active=$("strip").children[selected];
+  $("strip").scrollLeft=active.offsetLeft-$("strip").offsetLeft-($("strip").clientWidth-active.offsetWidth)/2;
+  $("scores").innerHTML=[["Fit time",x=>seconds(x.time)],["SSIM",x=>x.ssim.toFixed(4)],["PSNR",x=>x.psnr.toFixed(2)+" dB"]].map(([label,fn])=>"<tr><th>"+label+"</th>"+cols(item,fn)+"</tr>").join("");
+  $("links").innerHTML=formats.map(([key,label])=>"<tr><th>"+label+"</th>"+cols(item,(fit,n)=>{
+    const file=fit.exports[key];
+    const view=key==="css"||key==="svg";
+    const attrs=view?'target="_blank" rel="noopener"':'download="'+item.id+'-'+n+'-'+key+'.'+file[0].split(".").pop()+'"';
+    return '<a '+attrs+' href="'+path(file)+'" aria-label="'+(view?'Open ':'Download ')+title(item.id)+' '+n+' shapes '+label+'">'+filesize(file[1])+(view?' ↗':' ↓')+'<small>'+milliseconds(file[2])+'</small></a>';
+  })+"</tr>").join("");
+  compare();
+}
+function navigate(id){
+  const index=images.findIndex(x=>x.id===id);
+  if(index>=0)choose(index);
+}
+function change(i){location.hash=images[(i+images.length)%images.length].id;}
+$("prev").onclick=()=>change(selected-1);
+$("next").onclick=()=>change(selected+1);
+$("which").onchange=event=>change(event.target.selectedIndex);
+$("slider").oninput=slide;
+document.querySelectorAll("[data-pair]").forEach(b=>b.onclick=()=>{
+  pair=b.dataset.pair.split(",").map(Number);
+  $("slider").value=50;
+  compare();
+});
+$("all").onclick=event=>{
+  const link=event.target.closest("a");
+  if(link){navigate(link.hash.slice(1));$("strip").scrollIntoView({block:"start"});}
+};
+window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)));
+choose(selected);
+navigate(location.hash.slice(1));
+new ResizeObserver(compare).observe($("art").parentElement);
+</script>
+</body></html>

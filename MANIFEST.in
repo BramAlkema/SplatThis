@@ -1,4 +1,9 @@
 include LICENSE README.md README_PYPI.md CHANGELOG.md
 include docs/release_process.md scripts/release_mirror.py
+include .forgejo/workflows/release-mirror.yml .github/workflows/release.yml
+include docs/benchmark-0.4.md docs/fast-validation.md tools/benchmark_formats.py
+# These checks need the full gallery, which is only in the Git checkout.
+exclude tests/test_corpus_gallery.py
 recursive-include tests/assets *.png
 recursive-include src/splatthis/templates *.xml
+recursive-include src/splatthis/data *.f32 *.f16 *.json

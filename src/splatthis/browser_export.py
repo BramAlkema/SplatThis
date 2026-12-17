@@ -41,6 +41,10 @@ def generate_css_splat_html(
     hover_grid_size: int = 10,
     k_sigma: float = 2.5,
     email_safe: bool = False,
+    *,
+    compact: bool = False,
+    responsive: bool = False,
+    animate: bool = False,
 ) -> str:
     """Emit a scriptless HTML compositor made from CSS gradient splats.
 
@@ -51,9 +55,9 @@ def generate_css_splat_html(
     transforms with sibling CSS selectors.  No JavaScript, canvas, SVG, or
     embedded bitmap is required at runtime.
 
-    CSS compositing, like browser SVG compositing, happens in display sRGB.  It
-    is therefore a browser-native alternative to SVG, not a replacement for
-    the Canvas target's explicit linear-light pixel compositor.
+    Compact mode uses 8-bit sRGB fills and shares 8-bit opacity masks.
+    Responsive mode sizes the artwork to its container. Animation reveals
+    the splats once and respects the reader's reduced-motion preference.
     """
 
     if int(width) <= 0 or int(height) <= 0:
@@ -64,6 +68,8 @@ def generate_css_splat_html(
         raise ValueError("CSS hover grid size must be between 1 and 20")
     if float(k_sigma) <= 0.0:
         raise ValueError("CSS k_sigma must be positive")
+    if email_safe and (compact or responsive or animate):
+        raise ValueError("Browser CSS options cannot be used with email-safe CSS")
 
     width = int(width)
     height = int(height)
@@ -102,6 +108,12 @@ def generate_css_splat_html(
     # but it keeps margins, and sibling margins collapse against a zero
     # margin-bottom to exactly the value asked for -- negative included.
     flow_bottom = [0.0]
+    masks: dict[str, int] = {}
+
+    def length(value: float, extent: int) -> str:
+        if responsive:
+            return f"{100 * value / extent:.5f}".rstrip("0").rstrip(".") + "%"
+        return f"{value:.2f}px"
 
     def _splat_element(splat: GaussianSplat, index: int) -> str:
         eigenvals, eigenvecs = splat.eigendecomposition()
@@ -122,13 +134,13 @@ def generate_css_splat_html(
         # makes the browser interpolate colour and opacity together, which
         # darkens the skirt of every splat; masking separates them.
         colour = np.clip(np.asarray(splat.color[:3], dtype=np.float32), 0.0, 1.0)
-        if email_safe:
+        if email_safe or compact:
             # color(srgb-linear ...) is CSS Color 4 and mail clients do not
             # have it, so the same colour is converted to display sRGB and
             # written as legacy rgb().
             srgb = linear_to_srgb(colour)
             channels = tuple(int(round(float(c) * 255.0)) for c in srgb)
-            fill = f"rgb({channels[0]},{channels[1]},{channels[2]})"
+            fill = "#%02x%02x%02x" % channels
         else:
             fill = (
                 f"color(srgb-linear {float(colour[0]):.6f} "
@@ -197,13 +209,26 @@ def generate_css_splat_html(
             )
             return f'<div style="{style}"></div>'
 
+        geometry = (
+            f"left:{length(cx, width)};top:{length(cy, height)};"
+            f"width:{length(2 * rx, width)};height:{length(2 * ry, height)};"
+        )
+        if compact:
+            # CSS distributes unpositioned stops uniformly. Keep all samples
+            # to preserve the falloff at the edges of overlapping ellipses.
+            stops = ",".join(f"#000000{round(float(v) * 255):02x}" for v in opacities)
+            mask_id = masks.setdefault(stops, len(masks))
+            return (
+                f'<i class="splat m{mask_id}" style="{geometry}'
+                f'--r:{rotation:.2f}deg;background:{fill}"></i>'
+            )
+
         mask_stops = ",".join(
             f"rgba(0,0,0,{float(opacity):.4f}) {float(offset) * 100.0:.2f}%"
             for offset, opacity in zip(offsets, opacities)
         )
         style = (
-            f"left:{cx:.2f}px;top:{cy:.2f}px;"
-            f"width:{2.0 * rx:.2f}px;height:{2.0 * ry:.2f}px;"
+            f"{geometry}"
             f"transform:translate(-50%,-50%) rotate({rotation:.2f}deg);"
             f"background:{fill};"
             f"mask-image:radial-gradient(ellipse 50% 50% at center,{mask_stops});"
@@ -238,6 +263,37 @@ def generate_css_splat_html(
             "pointer-events:none;transform-origin:center;mix-blend-mode:normal}"
         ),
     ]
+
+    if responsive:
+        css_lines.extend(
+            [
+                "html,body{width:100%;height:auto;overflow:visible}",
+                f"#scene{{width:100%;height:auto;aspect-ratio:{width}/{height}}}",
+            ]
+        )
+    if compact:
+        css_lines.append(
+            ".splat{transform:translate(-50%,-50%) rotate(var(--r));mask-repeat:no-repeat}"
+        )
+        css_lines.extend(
+            f".m{i}{{mask-image:radial-gradient(closest-side,{stops})}}"
+            for stops, i in masks.items()
+        )
+    if animate:
+        # A finite reveal leaves the original composition and paint order
+        # intact. Browsers without animation support see the final frame.
+        css_lines.extend(
+            [
+                "@keyframes reveal{from{opacity:0}to{opacity:1}}",
+                "@media (prefers-reduced-motion:no-preference){",
+                ".splat{animation:reveal 480ms ease-out backwards}",
+                *(
+                    f".splat:nth-child(8n+{i + 1}){{animation-delay:{i * 75}ms}}"
+                    for i in range(1, 8)
+                ),
+                "}",
+            ]
+        )
 
     hit_cells: List[str] = []
     if parallax_strength > 0.0:
@@ -309,9 +365,14 @@ def generate_css_splat_html(
             + "".join(planes["midground"])
             + "</div></body></html>\n"
         )
+    viewport = (
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        if responsive
+        else ""
+    )
     return (
         "<!doctype html>\n"
-        f'<html><head><meta charset="utf-8"><title>{safe_title}</title>'
+        f'<html><head><meta charset="utf-8">{viewport}<title>{safe_title}</title>'
         f"<style>{''.join(css_lines)}</style></head>\n"
         f'<body><main id="scene" data-compositor="css-splats" '
         f'data-splat-count="{len(ordered_splats)}" data-grid="{grid_value}">'

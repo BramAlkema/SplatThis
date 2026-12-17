@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.4.0
+
+- Use one learned CPU correction for `--preset fast`. Fit large photos at
+  up to 768 pixels per side while keeping the requested output dimensions.
+  Use `--preset fast --stages 20` to retain the iterative fit.
+
+- Generate CSS-only HTML with optional compact masks, responsive layout
+  and a staggered reveal that respects reduced motion.
+- Export all six formats with one fit using `--format all`. Reopen a
+  saved scene JSON or run directory with the CLI or `FittedScene.load`.
+- Add opt-in PowerPoint and EuroOffice gradient profiles with `--target`.
+- Add instant, fast, balanced and quality presets, automatic MLX selection
+  and soft time budgets for learned and residual fits. Report the actual
+  optimizer, update count and elapsed time in run manifests.
+- Add a repeatable 21-image export benchmark and check editable PPTX shapes.
+- Compare 500 and 2,000 shapes across all 21 images in the fast mode gallery.
+  Include CSS-only HTML, SVG, PowerPoint, EuroOffice and EPUB exports with
+  separate fit and export timings. Preserve the 0.3.2 study and its files.
+
+- Export learned or residual initial shapes directly with `--stages 0`.
+- Add opt-in residual and learned initialization with a bundled ellipse model.
+  Classic initialization remains the default.
+- Cache per-stage Torch target statistics and evaluate the final update when
+  selecting the best fit. Fix rotated ellipse bounds in NumPy previews.
+- Group MLX tiles by ellipse count and accumulate optical depth for faster
+  alpha blending. Reduce temporary memory use in windowed SSIM checks.
+- Add a standalone calibrated stereo experiment to the source checkout.
+- Add dependency-free, fixed-layout EPUB 3 export around the normal script-free
+  SVG, including EPUB 3 navigation and EPUB 2 NCX compatibility.
+- Add a progressive whole-artwork hover/touch probe and an EPUBCheck-backed
+  chameleon fixture without presenting the flat source as inferred 2.5D depth.
+- Add a first-spine cover page with live title treatment, a declared RGB PNG
+  cover image for Apple Books, and EPUB cover/landmark semantics.
+- Recover embedded Gaussian populations from SplatThis EPUB packages.
+
 ## 0.3.2
 
 - Make the NUC Forgejo repository canonical for release commits and annotated

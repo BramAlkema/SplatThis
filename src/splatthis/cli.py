@@ -1,4 +1,4 @@
-"""Command-line interface for SplatThis's five direct output formats."""
+"""Command-line interface for SplatThis's direct output formats."""
 
 from __future__ import annotations
 
@@ -11,7 +11,16 @@ from typing import List, Optional, Tuple
 from PIL import Image
 
 from ._version import __version__
-from .converter import OUTPUT_SUFFIXES, PNG2SVGConverter
+from .converter import PNG2SVGConverter
+from .pptx_export import PPTX_TARGETS
+from .scene import OUTPUT_SUFFIXES, FittedScene, output_files
+
+PRESETS = {
+    "instant": (500, [0]),
+    "fast": (500, [0]),
+    "balanced": (2000, [20]),
+    "quality": (4000, [500]),
+}
 
 
 def _positive_int(value: str) -> int:
@@ -26,9 +35,9 @@ def _parse_stages(value: str) -> List[int]:
         stages = [int(part) for part in value.split(",") if part.strip()]
     except ValueError as exc:
         raise argparse.ArgumentTypeError(str(exc)) from exc
-    if not stages or any(stage <= 0 for stage in stages):
+    if stages != [0] and (not stages or any(stage <= 0 for stage in stages)):
         raise argparse.ArgumentTypeError(
-            "use positive integers, for example 200,150,100"
+            "use 0 alone or positive integers such as 200,150,100"
         )
     return stages
 
@@ -48,41 +57,83 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="splatthis",
         description=(
-            "Fit 2D Gaussian splats to an image and export SVG, PPTX, Canvas, "
-            "CSS, or CSS-in-EML."
+            "Fit 2D Gaussian splats to an image and export SVG, EPUB, PPTX, "
+            "Canvas, CSS, or CSS-in-EML."
         ),
     )
     parser.add_argument(
         "--version", action="version", version=f"%(prog)s {__version__}"
     )
-    parser.add_argument("input", type=Path, help="PNG or JPEG input")
+    parser.add_argument(
+        "input", type=Path, help="PNG, JPEG, saved scene JSON or run directory"
+    )
     parser.add_argument("-o", "--output", type=Path, help="output artifact path")
     parser.add_argument(
         "--format",
-        choices=list(OUTPUT_SUFFIXES),
-        default="svg",
-        help="artifact format (default: svg)",
+        choices=[*OUTPUT_SUFFIXES, "all"],
+        help="artifact format (default: svg). With all, -o names a directory",
     )
-    parser.add_argument("--splats", type=_positive_int, default=2000)
-    parser.add_argument("--stages", type=_parse_stages, default=[200, 150, 100, 50])
+    parser.add_argument(
+        "--target",
+        choices=PPTX_TARGETS,
+        help="PPTX gradient calibration (implies --format pptx)",
+    )
+    parser.add_argument(
+        "--css-compact",
+        action="store_true",
+        help="share CSS masks and quantize colours to 8 bits",
+    )
+    parser.add_argument(
+        "--css-responsive",
+        action="store_true",
+        help="fit CSS artwork to its container width",
+    )
+    parser.add_argument(
+        "--css-animate",
+        action="store_true",
+        help="reveal CSS splats once unless reduced motion is enabled",
+    )
+    parser.add_argument(
+        "--preset",
+        choices=PRESETS,
+        help="fast runs one learned CPU correction, instant does placement only, balanced and quality use iterative optimization",
+    )
+    parser.add_argument(
+        "--seconds",
+        type=float,
+        help="soft conversion budget for learned or residual placement, including export",
+    )
+    parser.add_argument(
+        "--splats", type=_positive_int, help="shape cap (default 2000, or preset value)"
+    )
+    parser.add_argument(
+        "--initializer",
+        choices=("classic", "residual", "learned"),
+        help="Starting shapes. Residual and learned fit up to --splats before updates.",
+    )
+    parser.add_argument(
+        "--stages",
+        type=_parse_stages,
+        help="Updates per stage. Use 0 with learned or residual for placement only.",
+    )
     parser.add_argument("--max-edge", type=_positive_int)
     parser.add_argument(
         "--profile",
         choices=["fast", "balanced", "max-fidelity"],
-        default="max-fidelity",
     )
-    parser.add_argument(
-        "--device", default="cpu", help="Torch device: cpu, cuda, or mps"
-    )
+    parser.add_argument("--device", help="Torch device: cpu, cuda, or mps")
     parser.add_argument(
         "--optimizer-backend",
-        choices=["torch", "mlx"],
-        default="torch",
+        choices=["auto", "torch", "mlx"],
         help="optimizer backend; MLX requires the optional mlx extra and Apple Metal",
     )
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--seed", type=int)
     parser.add_argument("--artifacts-dir", type=Path)
-    parser.add_argument("--save-json", action="store_true")
+    parser.add_argument(
+        "--save-json",
+        action="store_true",
+        help="save a reusable scene alongside the output",
+    )
     parser.add_argument("--preview", type=Path, help="optional PNG preview path")
     parser.add_argument(
         "--capture",
@@ -97,12 +148,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--embed-population",
         action="store_true",
-        help="embed a recoverable population in SVG/PPTX and any preview PNG",
+        help="embed a recoverable population in SVG/EPUB/PPTX and any preview PNG",
     )
     parser.add_argument(
         "--embed-population-in-pixels",
         action="store_true",
         help="also hide the population in preview PNG low bits; requires steg extra",
+    )
+    parser.add_argument(
+        "--epub-hover-probe",
+        action="store_true",
+        help="add a scriptless whole-artwork hover/touch motion probe to EPUB",
     )
     parser.add_argument(
         "--email-subject",
@@ -125,58 +181,174 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _fit(args, output, options):
+    preset = args.preset or ("quality" if args.seconds is not None else None)
+    if preset:
+        limit, steps = PRESETS[preset]
+        initializer = args.initializer or "learned"
+        if args.preset == "quality" and args.seconds is None and args.stages is None:
+            args.seconds = 20.0
+    else:
+        limit, steps = 2000, [200, 150, 100, 50]
+        initializer = args.initializer or "classic"
+    # Explicit optimizer options retain the former fast schedule. An explicit
+    # zero still means placement only, just as it does for other presets.
+    single_pass = (
+        preset == "fast"
+        and initializer == "learned"
+        and args.stages is None
+        and args.optimizer_backend is None
+        and args.device in (None, "cpu")
+    )
+    if preset == "fast" and not single_pass:
+        steps = [20]
+    backend = args.optimizer_backend or (
+        "auto" if preset and args.device is None else "torch"
+    )
+    target_size = _target_size(args.input, args.max_edge)
+    converter = PNG2SVGConverter(
+        max_splats=args.splats or limit,
+        initializer=initializer,
+        single_pass=single_pass,
+        stages=args.stages or steps,
+        target_size=target_size,
+        quality_profile=args.profile or "max-fidelity",
+        device=args.device or "cpu",
+        optimizer_backend=backend,
+        seed=args.seed or 0,
+        blend_mode="alpha-over",
+    )
+    converter.convert(
+        str(args.input),
+        str(output),
+        save_json=args.save_json,
+        seed=args.seed or 0,
+        seconds=args.seconds,
+        artifacts_dir=str(args.artifacts_dir) if args.artifacts_dir else None,
+        preview_png_path=str(args.preview) if args.preview else None,
+        embed_population_in_pixels=args.embed_population_in_pixels,
+        verbose=args.verbose,
+        **options,
+    )
+    return target_size
+
+
+def _reexport(args, output, options):
+    if (
+        any(
+            v is not None
+            for v in (
+                args.splats,
+                args.stages,
+                args.initializer,
+                args.profile,
+                args.preset,
+                args.max_edge,
+                args.artifacts_dir,
+                args.seconds,
+                args.optimizer_backend,
+                args.seed,
+                args.device,
+            )
+        )
+        or args.save_json
+    ):
+        raise ValueError(
+            "A saved fit already contains the shapes. Remove fitting options to re-export it."
+        )
+    scene = FittedScene.load(args.input)
+    scene.export(output, **options)
+    if args.preview:
+        from .io import render_splats_preview_png
+
+        render_splats_preview_png(
+            scene.splats,
+            scene.width,
+            scene.height,
+            str(args.preview),
+            background_linear_rgb=scene.background_linear_rgb,
+            compositing_space=scene.compositing_space,
+            embed_splats=scene.splats if args.embed_population else None,
+            embed_in_pixels=args.embed_population_in_pixels,
+        )
+    return scene.width, scene.height
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
     logging.basicConfig(
         level=logging.INFO if args.verbose else logging.WARNING,
         format="%(message)s",
     )
-    if not args.input.is_file():
+    if not args.input.is_file() and not args.input.is_dir():
         print(f"error: input not found: {args.input}", file=sys.stderr)
         return 2
-    output = args.output or args.input.with_suffix(OUTPUT_SUFFIXES[args.format])
-    target_size = _target_size(args.input, args.max_edge)
+    css = args.css_compact or args.css_responsive or args.css_animate
+    if args.format is None:
+        args.format = "pptx" if args.target else ("css" if css else "svg")
+    args.target = args.target or "standard"
+    suffix = ".exports" if args.format == "all" else OUTPUT_SUFFIXES[args.format]
+    output = args.output or args.input.with_suffix(suffix)
     try:
-        converter = PNG2SVGConverter(
-            max_splats=args.splats,
-            stages=args.stages,
-            target_size=target_size,
-            quality_profile=args.profile,
-            device=args.device,
-            optimizer_backend=args.optimizer_backend,
-            seed=args.seed,
-            blend_mode="alpha-over",
+        if args.format == "all" and output.exists() and not output.is_dir():
+            raise ValueError("--format all needs a directory for -o")
+        if args.capture and args.format not in {"svg", "css", "canvas", "pptx"}:
+            raise ValueError("--capture supports --format svg, pptx, css, or canvas")
+        if args.capture and args.format == "pptx" and args.capture_browser:
+            raise ValueError("--capture-browser does not apply to PPTX capture")
+        if args.embed_population_in_pixels and not (
+            args.preview and args.embed_population
+        ):
+            raise ValueError(
+                "--embed-population-in-pixels requires --embed-population and --preview"
+            )
+        if (
+            args.embed_population
+            and args.format not in {"svg", "epub", "pptx", "all"}
+            and not args.preview
+        ):
+            raise ValueError("population embedding for this format requires --preview")
+        saved = args.input.is_dir() or args.input.suffix.lower() == ".json"
+        destinations = (
+            list(output_files(output).values()) if args.format == "all" else [output]
         )
-        converter.convert(
-            str(args.input),
-            str(output),
-            save_json=args.save_json,
-            seed=args.seed,
-            artifacts_dir=(
-                None if args.artifacts_dir is None else str(args.artifacts_dir)
-            ),
-            preview_png_path=None if args.preview is None else str(args.preview),
+        if args.save_json:
+            destinations.append(
+                output / "artwork.json"
+                if args.format == "all"
+                else output.with_suffix(".json")
+            )
+        destinations.extend(p for p in (args.preview, args.capture) if p is not None)
+        sources = (
+            [args.input / "final.raw.json", args.input / "run_manifest.json"]
+            if args.input.is_dir()
+            else [args.input]
+        )
+        paths = {p.resolve() for p in destinations}
+        if len(paths) != len(destinations) or any(
+            p.resolve() in paths for p in sources
+        ):
+            raise ValueError("Choose distinct input, output, preview and capture paths")
+        options = dict(
             output_format=args.format,
+            target=args.target,
+            css_compact=args.css_compact,
+            css_responsive=args.css_responsive,
+            css_animate=args.css_animate,
             email_subject=args.email_subject,
             email_sender=args.email_from,
             email_recipient=args.email_to,
             email_max_splats=args.email_splats,
+            epub_hover_probe=args.epub_hover_probe,
             embed_population=args.embed_population,
-            embed_population_in_pixels=args.embed_population_in_pixels,
-            verbose=args.verbose,
         )
+        target_size = (_reexport if saved else _fit)(args, output, options)
         if args.capture:
             if args.format == "pptx":
-                if args.capture_browser is not None:
-                    raise ValueError("--capture-browser does not apply to PPTX capture")
                 from .powerpoint_osa import capture_pptx_with_powerpoint
 
                 capture_pptx_with_powerpoint(output, args.capture)
             else:
-                if args.format not in {"svg", "css", "canvas"}:
-                    raise ValueError(
-                        "--capture supports --format svg, pptx, css, or canvas"
-                    )
                 if target_size is None:
                     with Image.open(args.input) as source:
                         width, height = source.size

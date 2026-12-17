@@ -11,6 +11,7 @@ import numpy as np
 import torch
 from PIL import Image
 
+from .budget import FitBudget
 from .features import (
     analyze_local_structure,
     compute_gradient_magnitude,
@@ -25,7 +26,6 @@ from .io import (
     load_png,
     render_splats_preview_png,
     save_splats_json,
-    save_svg,
 )
 from .optimizer import SplatParams, build_optimizer
 from .renderer import (
@@ -36,18 +36,10 @@ from .renderer import (
     splats_to_tensor,
     tensor_to_splats,
 )
+from .scene import OUTPUT_SUFFIXES, FittedScene, validate_export
 from .splat import GaussianSplat, create_anisotropic_splat, create_isotropic_splat
-from .storage import atomic_write_text
 
 logger = logging.getLogger(__name__)
-
-OUTPUT_SUFFIXES = {
-    "svg": ".svg",
-    "pptx": ".pptx",
-    "canvas": ".html",
-    "css": ".html",
-    "eml": ".eml",
-}
 
 
 class PNG2SVGConverter:
@@ -74,12 +66,32 @@ class PNG2SVGConverter:
         renderer_backend: str = "auto",
         optimizer_backend: str = "torch",
         blend_mode: str = "alpha-over",
-        compositing_space: str = "linear",
+        compositing_space: Optional[str] = None,
         loss_color_space: str = "oklab",
+        initializer: Optional[str] = None,
+        single_pass: bool = False,
     ):
+        self._budget: Optional[FitBudget] = None
         self.max_splats = max_splats
         self.k_sigma = k_sigma
-        self.stages = stages or [200, 150, 100, 50]
+        self.single_pass = single_pass
+        if initializer is None:
+            initializer = "learned" if single_pass else "classic"
+        self.stages = list(stages or ([0] if single_pass else [200, 150, 100, 50]))
+        self.initializer = initializer.strip().lower()
+        if single_pass and (self.initializer != "learned" or self.stages != [0]):
+            raise ValueError(
+                "Single-pass refinement requires learned placement and zero optimizer updates"
+            )
+        if self.initializer not in {"classic", "residual", "learned"}:
+            raise ValueError(f"Unknown initializer: {initializer}")
+        if self.stages == [0]:
+            if self.initializer == "classic":
+                raise ValueError(
+                    "Zero updates require a learned or residual initializer"
+                )
+        elif any(n <= 0 for n in self.stages):
+            raise ValueError("Use a single zero or positive update counts")
         self.target_size = target_size
         self.gradient_method = gradient_method
         self.device = torch.device(device)
@@ -89,12 +101,20 @@ class PNG2SVGConverter:
             self.device,
         )
         self.requested_optimizer_backend = str(optimizer_backend).strip().lower()
-        if self.requested_optimizer_backend not in {"torch", "mlx"}:
+        if self.requested_optimizer_backend not in {"torch", "mlx", "auto"}:
             raise ValueError(
-                f"Unsupported optimizer backend: {optimizer_backend}. Choose: torch, mlx"
+                f"Unsupported optimizer backend: {optimizer_backend}. Choose: auto, torch, mlx"
             )
-        self.optimizer_backend = self.requested_optimizer_backend
-        if self.optimizer_backend == "mlx":
+        self.optimizer_backend = (
+            "none" if self.stages == [0] else self.requested_optimizer_backend
+        )
+        if self.optimizer_backend == "auto":
+            from .mlx_runtime import is_mlx_available
+
+            self.optimizer_backend = (
+                "mlx" if self.device.type == "cpu" and is_mlx_available() else "torch"
+            )
+        elif self.optimizer_backend == "mlx":
             from .mlx_runtime import is_mlx_available, is_mlx_imported
 
             if not is_mlx_available():
@@ -109,12 +129,17 @@ class PNG2SVGConverter:
                 )
                 self.optimizer_backend = "torch"
         self.blend_mode = str(blend_mode).strip().lower()
-        # Compositing space for the optimizer's forward render. "linear" is
-        # physically correct and fits cleanly; "srgb" matches how browsers blend
-        # overlapping SVG shapes. Empirically these reach the same final SVG
-        # quality (sRGB matches the browser but optimizes worse), so default to
-        # "linear". The flag is retained for renderers that need exact match.
-        self.compositing_space = str(compositing_space).strip().lower()
+        if self.initializer != "classic" and self.blend_mode != "alpha-over":
+            raise ValueError("Residual and learned initialization require alpha-over")
+        # Classic fits in linear light. Greedy proposals default to the sRGB
+        # blending used by browsers and the shared ellipse model.
+        if compositing_space is None:
+            compositing_space = "linear" if self.initializer == "classic" else "srgb"
+        self.compositing_space = compositing_space.strip().lower()
+        if single_pass and self.compositing_space != "srgb":
+            raise ValueError("Single-pass refinement requires sRGB compositing")
+        if self.compositing_space not in {"linear", "srgb"}:
+            raise ValueError(f"Unsupported compositing space: {compositing_space}")
         # Color space for the reconstruction loss. "oklab" optimizes perceptual
         # (lightness/chroma) error instead of linear-RGB MSE.
         self.loss_color_space = str(loss_color_space).strip().lower()
@@ -183,30 +208,45 @@ class PNG2SVGConverter:
         acceptance_criteria: Optional[Dict[str, float]] = None,
         preview_png_path: Optional[str] = None,
         output_format: str = "svg",
+        seconds: Optional[float] = None,
+        target: str = "standard",
+        css_compact: bool = False,
+        css_responsive: bool = False,
+        css_animate: bool = False,
         email_subject: str = "Gaussian splats, drawn by your mail client",
         email_sender: str = "splatthis@localhost",
         email_recipient: str = "you@example.com",
         email_max_splats: int = 285,
+        epub_hover_probe: bool = False,
         embed_population: bool = False,
         embed_population_in_pixels: bool = False,
     ) -> str:
-        """Fit Gaussian splats once and write one self-contained artifact."""
+        """Fit once, then write one artifact or a directory of all six formats."""
+        start_time = time.perf_counter()
         input_path = str(input_path)
         output_format = self._normalize_output_format(output_format)
+        validate_export(
+            output_format,
+            target,
+            css_compact or css_responsive or css_animate,
+            epub_hover_probe,
+        )
         if embed_population_in_pixels and not embed_population:
             raise ValueError("embed_population_in_pixels requires embed_population")
         if embed_population_in_pixels and not preview_png_path:
             raise ValueError("embed_population_in_pixels requires preview_png_path")
         if (
             embed_population
-            and output_format not in {"svg", "pptx"}
+            and output_format not in {"svg", "epub", "pptx", "all"}
             and not preview_png_path
         ):
             raise ValueError(
                 "population embedding for this format requires preview_png_path"
             )
         output_path = output_path or str(
-            Path(input_path).with_suffix(OUTPUT_SUFFIXES[output_format])
+            Path(input_path).with_suffix(
+                ".exports" if output_format == "all" else OUTPUT_SUFFIXES[output_format]
+            )
         )
 
         run_seed = self.seed if seed is None else seed
@@ -218,12 +258,30 @@ class PNG2SVGConverter:
         if run_seed is not None:
             torch.manual_seed(int(run_seed))
 
-        start_time = time.time()
+        if seconds is not None and self.initializer == "classic":
+            raise ValueError("Time budgets require a learned or residual initializer")
+        self._budget = (
+            None
+            if seconds is None
+            else FitBudget(
+                seconds,
+                start_time,
+                output_format,
+                bool(artifacts_dir or preview_png_path),
+                self.single_pass or self.stages != [0],
+            )
+        )
+
         artifacts_path: Optional[Path] = None
         if artifacts_dir:
             artifacts_path = Path(artifacts_dir)
             artifacts_path.mkdir(parents=True, exist_ok=True)
         resolved_target_size = self._resolve_target_size(input_path)
+        fit_size = resolved_target_size
+        if self.single_pass:
+            from . import fast
+
+            fit_size = fast.fit_size(resolved_target_size)
 
         manifest: Dict[str, Any] = {
             "input_path": str(input_path),
@@ -231,6 +289,11 @@ class PNG2SVGConverter:
             "seed": run_seed,
             "config": {
                 "max_splats": self.max_splats,
+                "seconds": seconds,
+                "initializer": self.initializer,
+                "single_pass": self.single_pass,
+                "fit_size": fit_size,
+                "compositing_space": self.compositing_space,
                 "k_sigma": self.k_sigma,
                 "stages": list(self.stages),
                 "target_size": self.target_size,
@@ -246,6 +309,11 @@ class PNG2SVGConverter:
                 "optimizer_backend": self.optimizer_backend,
                 "blend_mode": self.blend_mode,
                 "output_format": output_format,
+                "pptx_target": target,
+                "css_compact": css_compact,
+                "css_responsive": css_responsive,
+                "css_animate": css_animate,
+                "epub_hover_probe": bool(epub_hover_probe),
                 "embed_population": bool(embed_population),
                 "embed_population_in_pixels": bool(embed_population_in_pixels),
                 "quality_profile": self.quality_profile,
@@ -264,12 +332,12 @@ class PNG2SVGConverter:
                 resolved_target_size,
                 self.resolution_scale,
             )
-        image = load_png(input_path, target_size=resolved_target_size)
+        image = load_png(input_path, target_size=fit_size)
         height, width = image.shape[:2]
         self._image_width = width
         self._image_height = height
         self._background_linear_rgb = self._estimate_background_color(image)
-        structure_enabled = bool(
+        structure_enabled = self.initializer == "classic" and bool(
             self.refinement_config.get("structure_precompute_enabled", False)
         )
         structure_smoothing_sigma = float(
@@ -309,54 +377,129 @@ class PNG2SVGConverter:
 
         if verbose:
             logger.info("Initializing splats...")
+        placement_start = time.perf_counter()
         splats = self._initialize_splats(
             image,
             rng=rng,
             structure_primary=structure_primary,
             structure_anisotropy=structure_anisotropy,
         )
-        self._write_stage_artifact(
-            artifacts_path, "init", splats, {"count": len(splats)}
-        )
+        manifest["initialization_sec"] = time.perf_counter() - placement_start
+        if artifacts_path is not None:
+            initial = (
+                fast.on_canvas(splats, fit_size, resolved_target_size)
+                if self.single_pass
+                else splats
+            )
+            self._write_stage_artifact(
+                artifacts_path, "init", initial, {"count": len(initial)}
+            )
 
-        if verbose:
-            logger.info("Starting optimization with %s initial splats...", len(splats))
-        splats, stage_metrics = self._optimize_splats(
-            image=image,
-            splats=splats,
-            rng=rng,
-            verbose=verbose,
-            artifacts_dir=artifacts_path,
-            structure_primary=structure_primary,
-            structure_anisotropy=structure_anisotropy,
-        )
-        manifest["stages"].extend(stage_metrics)
+        if self.single_pass:
+            start_pass = time.perf_counter()
+            corrected = splats
+            if self._budget is None or self._budget.begin_stage(len(splats)):
+                corrected = fast.refine(
+                    splats,
+                    image,
+                    self._background_linear_rgb,
+                    stop=self._budget.stop_refinement if self._budget else None,
+                )
+            passes = int(corrected is not splats)
+            manifest["refinement"] = {
+                "backend": "numpy-cpu",
+                "passes": passes,
+                "elapsed_sec": time.perf_counter() - start_pass,
+            }
+            logger.info(
+                "Learned CPU refinement used %d pass at %dx%d", passes, width, height
+            )
+            splats = corrected
+        elif self.optimizer_backend != "none":
+            if verbose:
+                logger.info(
+                    "Starting optimization with %s initial splats...", len(splats)
+                )
+            splats, stage_metrics = self._optimize_splats(
+                image=image,
+                splats=splats,
+                rng=rng,
+                verbose=verbose,
+                artifacts_dir=artifacts_path,
+                structure_primary=structure_primary,
+                structure_anisotropy=structure_anisotropy,
+            )
+            manifest["stages"].extend(stage_metrics)
 
-        if verbose:
-            logger.info("Post-processing splats...")
-        splats = self._postprocess_splats(splats=splats, image=image, rng=rng)
+            if self.initializer == "classic":
+                if verbose:
+                    logger.info("Post-processing splats...")
+                splats = self._postprocess_splats(splats=splats, image=image, rng=rng)
+        # Keep diagnostics on the fit grid. Every saved shape, embedded
+        # population and preview uses the requested output coordinate system.
+        fit_splats = splats
+        if self.single_pass:
+            splats = fast.on_canvas(fit_splats, fit_size, resolved_target_size)
         self._write_stage_artifact(
             artifacts_path, "final", splats, {"count": len(splats)}
         )
 
         if verbose:
             logger.info("Generating %s with %s splats...", output_format, len(splats))
-        output_content = self._emit_output(
-            splats=splats,
-            width=width,
-            height=height,
+        scene = FittedScene(
+            splats,
+            *resolved_target_size,
+            self._background_linear_rgb,
+            self.k_sigma,
+            self.compositing_space,
+        )
+        output_content = scene.export(
+            target=target,
+            css_compact=css_compact,
+            css_responsive=css_responsive,
+            css_animate=css_animate,
             output_path=output_path,
             output_format=output_format,
             email_subject=email_subject,
             email_sender=email_sender,
             email_recipient=email_recipient,
             email_max_splats=email_max_splats,
+            epub_hover_probe=epub_hover_probe,
             embed_population=embed_population,
         )
         if save_json:
-            save_splats_json(splats, str(Path(output_path).with_suffix(".json")))
+            scene.save(
+                Path(output_path) / "artwork.json"
+                if output_format == "all"
+                else Path(output_path).with_suffix(".json")
+            )
 
-        total_time = time.time() - start_time
+        if preview_png_path:
+            render_splats_preview_png(
+                splats=splats,
+                width=scene.width,
+                height=scene.height,
+                output_path=preview_png_path,
+                background_linear_rgb=self._background_linear_rgb,
+                embed_splats=splats if embed_population else None,
+                embed_in_pixels=embed_population_in_pixels,
+                compositing_space=self.compositing_space,
+            )
+        updates = sum(s["iterations"] for s in manifest["stages"])
+        actual_backend = self.optimizer_backend if updates else "none"
+        manifest["config"]["optimizer_backend"] = actual_backend
+        manifest["updates"] = updates
+        logger.info(
+            "Fit used %d shapes, %d updates, optimizer %s",
+            len(splats),
+            updates,
+            actual_backend,
+        )
+        if artifacts_path is None:
+            if self._budget and time.perf_counter() > self._budget.end:
+                logger.warning("Conversion exceeded the %.2fs soft budget", seconds)
+            return output_content
+
         target = torch.from_numpy(image[:, :, :3]).to(self.device)
         final_renderer = create_renderer(
             backend=self.renderer_backend,
@@ -364,24 +507,42 @@ class PNG2SVGConverter:
             height=height,
             device=self.device,
             blend_mode=self.blend_mode,
+            background_color=self._fit_background,
             compositing_space=self.compositing_space,
         )
         final_loss_fn = L1SSIMLoss(
             **self.loss_weights, color_space=self.loss_color_space
         ).to(self.device)
         internal_metrics = self._compute_quality_metrics(
-            splats, target, final_renderer, final_loss_fn
+            fit_splats, target, final_renderer, final_loss_fn
         )
-        internal_metrics["runtime_sec"] = float(total_time)
         internal_metrics["splat_count"] = float(len(splats))
 
         # Export-proxy metrics always available from CPU preview render.
-        preview_linear = render_splats_numpy(splats, width, height)
+        preview_linear = render_splats_numpy(
+            fit_splats,
+            width,
+            height,
+            background_linear_rgb=self._fit_background,
+            compositing_space=self.compositing_space,
+        )
         export_quality = {
             "available": True,
             "method": "proxy-render",
+            "metrics_size": fit_size,
             "metrics": compute_quality_metrics(image[:, :, :3], preview_linear),
         }
+        total_time = time.perf_counter() - start_time
+        internal_metrics["runtime_sec"] = total_time
+        if self._budget:
+            manifest["budget"] = {
+                "seconds": seconds,
+                "placement_limited": self._budget.placement_limited,
+                "refinement_limited": self._budget.refinement_limited,
+                "overrun_sec": max(0.0, total_time - seconds),
+            }
+            if total_time > seconds:
+                logger.warning("Conversion exceeded the %.2fs soft budget", seconds)
         final_metrics = dict(internal_metrics)
         final_metrics["runtime_sec"] = float(total_time)
         final_metrics["splat_count"] = float(len(splats))
@@ -393,17 +554,6 @@ class PNG2SVGConverter:
         acceptance_result = self._evaluate_acceptance(
             final_metrics, effective_acceptance
         )
-        if preview_png_path:
-            render_splats_preview_png(
-                splats=splats,
-                width=width,
-                height=height,
-                output_path=preview_png_path,
-                background_linear_rgb=self._background_linear_rgb,
-                embed_splats=splats if embed_population else None,
-                embed_in_pixels=embed_population_in_pixels,
-            )
-
         manifest["total_time_sec"] = total_time
         manifest["final_splat_count"] = len(splats)
         manifest["final_metrics"] = final_metrics
@@ -419,6 +569,11 @@ class PNG2SVGConverter:
 
         return output_content
 
+    @property
+    def _fit_background(self) -> Optional[np.ndarray]:
+        # Preserve the classic Torch fit against black.
+        return None if self.initializer == "classic" else self._background_linear_rgb
+
     def _initialize_splats(
         self,
         image: np.ndarray,
@@ -426,12 +581,26 @@ class PNG2SVGConverter:
         structure_primary: Optional[np.ndarray] = None,
         structure_anisotropy: Optional[np.ndarray] = None,
     ) -> List[GaussianSplat]:
-        """
-        Initialize splats with a guaranteed-coverage base layer plus detail layer.
+        """Fit greedy proposals or start with the classic base and detail layers."""
+        if self.initializer != "classic":
+            from .learned import initialize_splats
 
-        The base layer is stratified over the full canvas to avoid early empty regions.
-        The detail layer is content-adaptive and edge-biased.
-        """
+            model = None
+            if self.single_pass:
+                from .fast import placement_model
+
+                model = placement_model()
+
+            return initialize_splats(
+                image,
+                self._background_linear_rgb,
+                self.max_splats,
+                self.initializer,
+                self.compositing_space,
+                stop_placement=self._budget.stop_placement if self._budget else None,
+                model=model,
+            )
+
         height, width = image.shape[:2]
         initial_count = min(self.max_splats // 2, 1200)
         if initial_count <= 0:
@@ -665,7 +834,9 @@ class PNG2SVGConverter:
         """Progressive optimization of splats."""
         height, width = image.shape[:2]
         target = torch.from_numpy(image[:, :, :3]).to(self.device)
-        edge_map = self._build_edge_map(image)
+        edge_map = (
+            self._build_edge_map(image) if self.initializer == "classic" else None
+        )
 
         renderer = create_renderer(
             backend=self.renderer_backend,
@@ -673,6 +844,7 @@ class PNG2SVGConverter:
             height=height,
             device=self.device,
             blend_mode=self.blend_mode,
+            background_color=self._fit_background,
             compositing_space=self.compositing_space,
         )
         loss_fn = L1SSIMLoss(**self.loss_weights, color_space=self.loss_color_space).to(
@@ -699,6 +871,8 @@ class PNG2SVGConverter:
         main_budget = max(1, self.max_splats - max(0, reserved_slots))
 
         for stage_idx, num_iters in enumerate(self.stages):
+            if self._budget and not self._budget.begin_stage(len(current_splats)):
+                break
             if verbose:
                 logger.info(
                     "Stage %s/%s: %s iterations",
@@ -716,6 +890,11 @@ class PNG2SVGConverter:
                 verbose=verbose,
             )
 
+            if self.initializer != "classic":
+                # Tensor round-trips carry geometry and colours but lose provenance.
+                for splat in current_splats:
+                    splat.to_raw_splat().source = self.initializer
+
             quality, _, coverage_map = self._compute_quality_metrics_cached(
                 splats=current_splats,
                 target=target,
@@ -725,6 +904,7 @@ class PNG2SVGConverter:
             )
             stage_metric.update(quality)
             stage_metric["stage"] = stage_idx + 1
+            stage_metric["optimizer_backend"] = self.optimizer_backend
             stage_metric["splat_count"] = len(current_splats)
             stage_metrics.append(stage_metric)
             self._write_stage_artifact(
@@ -733,6 +913,12 @@ class PNG2SVGConverter:
                 current_splats,
                 stage_metric,
             )
+
+            if self._budget and self._budget.refinement_limited:
+                break
+            if self.initializer != "classic":
+                # Greedy modes allocate the whole budget before the first stage.
+                continue
 
             coverage_after_densify: Optional[np.ndarray] = None
             if stage_idx < len(self.stages) - 1:
@@ -759,6 +945,9 @@ class PNG2SVGConverter:
                     renderer=renderer,
                     precomputed_coverage_map=coverage_after_densify,
                 )
+
+        if self.initializer != "classic":
+            return current_splats, stage_metrics
 
         current_splats, residual_metrics = self._run_residual_detail_passes(
             splats=current_splats,
@@ -821,12 +1010,10 @@ class PNG2SVGConverter:
         params = SplatParams(initial_tensor).to(self.device)
         optimizer = build_optimizer(params, self.learning_rates)
 
-        with torch.no_grad():
-            start_loss = float(loss_fn(renderer(params.as_tensor()), target).item())
-
-        best_loss = start_loss
-        end_loss = start_loss
-        best_snapshot = params.snapshot()
+        objective = loss_fn.prepare_target(target)
+        best_loss = float("inf")
+        best_snapshot = None
+        best_rendered = None
         iterations_run = 0
 
         schedule_enabled = bool(self.schedule_config.get("enabled", True))
@@ -844,10 +1031,20 @@ class PNG2SVGConverter:
         image_width = int(target.shape[1])
 
         for iteration in range(max(0, num_iters)):
+            if self._budget and self._budget.stop_refinement():
+                break
             iterations_run = iteration + 1
             optimizer.zero_grad(set_to_none=True)
             rendered = renderer(params.as_tensor())
-            loss = loss_fn(rendered, target)
+            loss = objective(rendered)
+            loss_value = float(loss.item())
+            if iteration == 0:
+                start_loss = best_at_last_check = loss_value
+            # This loss describes the parameters before optimizer.step().
+            if best_snapshot is None or loss_value < best_loss:
+                best_loss = loss_value
+                best_snapshot = params.snapshot()
+                best_rendered = rendered.detach()
             loss.backward()
             # Clip gradient norm across all trainable splat params.
             torch.nn.utils.clip_grad_norm_(
@@ -862,12 +1059,6 @@ class PNG2SVGConverter:
             )
             optimizer.step()
             params.apply_constraints(image_width, image_height)
-
-            loss_value = float(loss.item())
-            end_loss = loss_value
-            if loss_value < best_loss:
-                best_loss = loss_value
-                best_snapshot = params.snapshot()
 
             if verbose and (iteration + 1) % 50 == 0:
                 logger.info(
@@ -907,10 +1098,16 @@ class PNG2SVGConverter:
                                 decay_ratio,
                             )
 
-        # Restore the best-loss snapshot.
-        params.restore(best_snapshot)
+        # Include the last update, even in a one-iteration stage.
         with torch.no_grad():
-            best_rendered = renderer(params.as_tensor()).detach()
+            last_rendered = renderer(params.as_tensor())
+            end_loss = float(objective(last_rendered).item())
+        if not iterations_run:
+            start_loss = end_loss
+        if best_snapshot is None or end_loss < best_loss:
+            best_loss, best_rendered = end_loss, last_rendered
+        else:
+            params.restore(best_snapshot)
 
         return (
             tensor_to_splats(params.as_tensor().detach()),
@@ -970,6 +1167,7 @@ class PNG2SVGConverter:
                 progress_interval=50 if verbose else 0,
             ),
             learning_rates=self.learning_rates,
+            should_stop=self._budget.stop_refinement if self._budget else None,
             verbose=verbose,
         )
         rendered = torch.from_numpy(
@@ -1741,31 +1939,13 @@ class PNG2SVGConverter:
         )
         return splats
 
-    def _generate_svg(
-        self,
-        splats: List[GaussianSplat],
-        width: int,
-        height: int,
-        *,
-        embed_population: bool = False,
-    ) -> str:
-        """Generate SVG content."""
-        from .io import generate_svg_content
-
-        return generate_svg_content(
-            splats,
-            width,
-            height,
-            self.k_sigma,
-            background_linear_rgb=self._background_linear_rgb,
-            embed_population=embed_population,
-        )
-
     @staticmethod
     def _normalize_output_format(value: str) -> str:
         normalized = str(value).strip().lower().replace("_", "-")
         aliases = {
             "svg": "svg",
+            "all": "all",
+            "epub": "epub",
             "pptx": "pptx",
             "powerpoint": "pptx",
             "canvas": "canvas",
@@ -1780,91 +1960,6 @@ class PNG2SVGConverter:
             supported = ", ".join(OUTPUT_SUFFIXES)
             raise ValueError(f"Unsupported output format: {value}. Choose: {supported}")
         return aliases[normalized]
-
-    def _emit_output(
-        self,
-        *,
-        splats: List[GaussianSplat],
-        width: int,
-        height: int,
-        output_path: str,
-        output_format: str,
-        email_subject: str,
-        email_sender: str,
-        email_recipient: str,
-        email_max_splats: int,
-        embed_population: bool,
-    ) -> str:
-        """Emit from the fitted population without invoking another pipeline."""
-        if output_format == "svg":
-            content = self._generate_svg(
-                splats, width, height, embed_population=embed_population
-            )
-            save_svg(
-                splats,
-                width,
-                height,
-                output_path,
-                k_sigma=self.k_sigma,
-                background_linear_rgb=self._background_linear_rgb,
-                embed_population=embed_population,
-            )
-            return content
-
-        if output_format == "pptx":
-            from .pptx_export import save_pptx_with_splats
-
-            save_pptx_with_splats(
-                splats,
-                width,
-                height,
-                output_path,
-                k_sigma=self.k_sigma,
-                background_linear_rgb=self._background_linear_rgb,
-                embed_population=embed_population,
-            )
-            return output_path
-
-        if output_format == "canvas":
-            from .browser_export import generate_native_canvas_html
-
-            content = generate_native_canvas_html(
-                splats,
-                width,
-                height,
-                background_linear_rgb=self._background_linear_rgb,
-                k_sigma=self.k_sigma,
-            )
-            atomic_write_text(output_path, content)
-            return content
-
-        if output_format == "css":
-            from .browser_export import generate_css_splat_html
-
-            content = generate_css_splat_html(
-                splats,
-                width,
-                height,
-                background_linear_rgb=self._background_linear_rgb,
-                k_sigma=self.k_sigma,
-            )
-            atomic_write_text(output_path, content)
-            return content
-
-        from .email_export import save_css_email
-
-        save_css_email(
-            splats,
-            width,
-            height,
-            output_path,
-            background_linear_rgb=self._background_linear_rgb,
-            subject=email_subject,
-            sender=email_sender,
-            recipient=email_recipient,
-            max_splats=email_max_splats,
-        )
-        return output_path
 
     def _write_stage_artifact(
         self,

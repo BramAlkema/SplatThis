@@ -1,0 +1,1947 @@
+{
+  "backend": "numpy-cpu",
+  "images": {
+    "astronaut": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.22421495919115841,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 262060,
+              "export_s": 0.040926957968622446,
+              "sha256": "59dcdf8d083030822c891f919aaa457cfd677a672c395986ad0e2ab1b467d4ee"
+            },
+            "epub": {
+              "bytes": 299009,
+              "export_s": 0.7770756669342518,
+              "sha256": "5163b316d5eea033e75c4ba92715a2d7fc214c8fbc160b643e15680a0f8c66f8"
+            },
+            "eurooffice": {
+              "bytes": 218956,
+              "export_s": 0.14743429189547896,
+              "sha256": "08367ad69075ac1e51406809a2030aa3f31702ecf3e2d431272d592ecc261e8b"
+            },
+            "powerpoint": {
+              "bytes": 166786,
+              "export_s": 0.13817216688767076,
+              "sha256": "b7ca81bfa09b83fbeca8b82e16f86959822503f7af9fa6977e049586a03b7fd1"
+            },
+            "preview": {
+              "bytes": 176673,
+              "sha256": "20e31a9429cb04fccdcba27809df457b45517ba1e5b77818a736b6941b931221"
+            },
+            "svg": {
+              "bytes": 1730524,
+              "export_s": 0.044317500200122595,
+              "sha256": "98fe80bc15a1b09129b5775ed06cdfbacdcef9f22afa7bec51af1a4277feae2a"
+            }
+          },
+          "placement_s": 0.6297721250448376,
+          "population_sha256": "798b0f06feb0676ef9edd9be415cf8e9b554849d76200a44d4f4b9b8a42d2911",
+          "psnr": 26.350788202416517,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.7718062400817871
+        },
+        "500": {
+          "correction_s": 0.0885139589663595,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 69468,
+              "export_s": 0.013732916908338666,
+              "sha256": "7e3c6fb3c0fb2eac636f24f636830cef5e785f13c41e2ecd1a37fa2f482956e7"
+            },
+            "epub": {
+              "bytes": 164027,
+              "export_s": 0.7449145410209894,
+              "sha256": "5fc8c7212e4951fb8dc9dc30797599367044480bebd9c6d9439540ebb6aa41f4"
+            },
+            "eurooffice": {
+              "bytes": 57890,
+              "export_s": 0.03658787487074733,
+              "sha256": "bdcb7ee941ac8eef33d300a007da1ac850c3d0dfb6514786e9f74321ece5751a"
+            },
+            "powerpoint": {
+              "bytes": 42837,
+              "export_s": 0.03891916596330702,
+              "sha256": "063d091c2a93feda2b6d9c871688cf2bcab51a0e256e6af232eaa71855c6c6ab"
+            },
+            "preview": {
+              "bytes": 143799,
+              "sha256": "f94e319023b142a49414488369afdc26ca29e6dc5e6107cca7f7b2fd4bd4dbed"
+            },
+            "svg": {
+              "bytes": 431236,
+              "export_s": 0.010673166951164603,
+              "sha256": "730ae832a41fad5d7b2d47a7068b279c5965c8b3312b8c7883d208f12a8cbbb4"
+            }
+          },
+          "placement_s": 0.21598116704262793,
+          "population_sha256": "d9eedfcdcb8e6f7addd3d468ccdc0814f74039bdb5c50fec43a9b312cb3456f5",
+          "psnr": 20.352641489046512,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.5548235177993774
+        }
+      },
+      "source_sha256": "737b409dbb35c9c2a6db96fe6eccd638467fb62a88ddca96166c9b46b42d34ad",
+      "split": "held_out"
+    },
+    "brick": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.20039787492714822,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 262503,
+              "export_s": 0.04292845819145441,
+              "sha256": "5b9962c26ed1debb474ae1f30134e46b13ff1f6a1e0fe22ad047ea5553698004"
+            },
+            "epub": {
+              "bytes": 262094,
+              "export_s": 0.6848550830036402,
+              "sha256": "fe90d2af9804a8eb38052954fb29855a598e168d357c66b95472d4f6801d1b7f"
+            },
+            "eurooffice": {
+              "bytes": 222964,
+              "export_s": 0.15491941710934043,
+              "sha256": "51601b55f887ccc549cb5a87714b1cae91b6850e084f6d65cc6d452bc2415aec"
+            },
+            "powerpoint": {
+              "bytes": 189740,
+              "export_s": 0.14374791597947478,
+              "sha256": "7aae68aab037adf22da9a8c4b5ea5db87901cf7e3f44e4a59e6ee415d97124ba"
+            },
+            "preview": {
+              "bytes": 113178,
+              "sha256": "a7f2373bd22984f3913c28f8d0ac90a3668c47359d62ca4df122159a18884684"
+            },
+            "svg": {
+              "bytes": 1746643,
+              "export_s": 0.04673574981279671,
+              "sha256": "9b4b7e81cc1762fb44346c933ec5f979c63ab8885889f4c746995775a6367cbf"
+            }
+          },
+          "placement_s": 0.748812957899645,
+          "population_sha256": "5503c61c99e03a866d82f6f9589ef722281000511a246483f8604d88963af23d",
+          "psnr": 34.17657101878089,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.9582842588424683
+        },
+        "500": {
+          "correction_s": 0.07141666696406901,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 69891,
+              "export_s": 0.010866875061765313,
+              "sha256": "dce840c18200910ec6361e12675c45078fb7f8733592e3b69804a27ba4ad4438"
+            },
+            "epub": {
+              "bytes": 129280,
+              "export_s": 0.43828699993900955,
+              "sha256": "e1a09b0d80250a17b8fcb1b2ac0736edbf70ec79fe0ef95297f0a1c9a764767e"
+            },
+            "eurooffice": {
+              "bytes": 58814,
+              "export_s": 0.03776108380407095,
+              "sha256": "b730531108708e6a3586113f80e308ea1a41f019c335066064bedc9a29d42b32"
+            },
+            "powerpoint": {
+              "bytes": 46184,
+              "export_s": 0.035390166798606515,
+              "sha256": "5cacd667fc4b5a08da0b7d1b1052c98b0aa798099240666c32999e1568250ed4"
+            },
+            "preview": {
+              "bytes": 92502,
+              "sha256": "280166a97fc6a1dc34473e39110c45f64d6659b56680f87c569fe33afa052767"
+            },
+            "svg": {
+              "bytes": 439523,
+              "export_s": 0.011338124983012676,
+              "sha256": "6d5376f902c67404cccf27e60040cbbd7165234dbfcecc8c8cf84d9d805f7218"
+            }
+          },
+          "placement_s": 0.26635395805351436,
+          "population_sha256": "1d98cf2f08908db71315e6af02ff68ecfb85172f4d2c470b6e7db2def62c94bd",
+          "psnr": 27.61690600187372,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.8751407861709595
+        }
+      },
+      "source_sha256": "3f4fbbd4b334a46f3743836e26b1184d733c9af2aae50c36d5b9d265401de89a",
+      "split": "train"
+    },
+    "camera": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.1871758750639856,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 261978,
+              "export_s": 0.04223179188556969,
+              "sha256": "9ffff04f13dc46a772b2787173552c8f67d4631619510c99d348f8ce0d1cf8c0"
+            },
+            "epub": {
+              "bytes": 247506,
+              "export_s": 0.7843731669709086,
+              "sha256": "b03ca727f974cf6f904d046df2ad702464558171651a62409d6c8782d5c2673d"
+            },
+            "eurooffice": {
+              "bytes": 216841,
+              "export_s": 0.1447315840050578,
+              "sha256": "fed18a88220fa6d3951a0204fc43b5c0254d3a7ab2ae894766babdfbaa9db764"
+            },
+            "powerpoint": {
+              "bytes": 173703,
+              "export_s": 0.14126812503673136,
+              "sha256": "dfdc5cfdb5806bdc3d340f5d0375778ef52a1e7a3c350e946351b35908baa83f"
+            },
+            "preview": {
+              "bytes": 119745,
+              "sha256": "f255dbf02d6577661974dd927f8850102826ad33c8b7809845326ad48c217e50"
+            },
+            "svg": {
+              "bytes": 1738214,
+              "export_s": 0.04424791689962149,
+              "sha256": "3e9ad1d48c28d35f13d587249b851913de41ed8ab6ef29c7e97da5d91e595f24"
+            }
+          },
+          "placement_s": 0.5847301660105586,
+          "population_sha256": "260350f3ef6abc2a19db4760955c9eeca7a6917bb0cbd483711df34abd9be0ca",
+          "psnr": 29.994381826054926,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.798223614692688
+        },
+        "500": {
+          "correction_s": 0.07642287481576204,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 69350,
+              "export_s": 0.010220292024314404,
+              "sha256": "af5cc98c99f419dfec07ca6d5fec3f20f219c262b87c6e18cb5f7613df17c66e"
+            },
+            "epub": {
+              "bytes": 114288,
+              "export_s": 0.6660840418189764,
+              "sha256": "dd466cbda0da103dc18af448d231b35cad8c7b83a63a8469027ebdf697cfad72"
+            },
+            "eurooffice": {
+              "bytes": 55748,
+              "export_s": 0.0367892908398062,
+              "sha256": "52750b5c1fc538d640f7b7f001f7aa0b070ba62b0cb394fbfef972efc2d1f636"
+            },
+            "powerpoint": {
+              "bytes": 40837,
+              "export_s": 0.035355292027816176,
+              "sha256": "35cb83f91fd907601da37d4cf66d1d650aea8752604a29a74cc87b53d896dc07"
+            },
+            "preview": {
+              "bytes": 95858,
+              "sha256": "8b76e2c7177b23873c336f346383a4409eb07db63b3da1483d7cee7b5b06169b"
+            },
+            "svg": {
+              "bytes": 431028,
+              "export_s": 0.010743416147306561,
+              "sha256": "b5aab1670b6280ac7b8ba195311dec6c1de716d64d5108a4a548c07ed4385386"
+            }
+          },
+          "placement_s": 0.21741562499664724,
+          "population_sha256": "e8c7eab20fa8dd2314f96b85936da670367be4e2929886b31fc2e4b0d6b23dbe",
+          "psnr": 25.43797498522779,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.676588773727417
+        }
+      },
+      "source_sha256": "20f69d015a10c7871deb67044b5f5f9a9bf059b06a3f3fcb5de33cdd9c1315c0",
+      "split": "train"
+    },
+    "cell": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.1658579169306904,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 260008,
+              "export_s": 0.04007470910437405,
+              "sha256": "d12cb0eb5580ec1b74121a9d552509cf1f41612e54d6afe4168758362c9601b7"
+            },
+            "epub": {
+              "bytes": 229399,
+              "export_s": 0.9230079581029713,
+              "sha256": "f569991261d840bba8e7e8d1b830e57d722590e353a2790eca87819b2a0356b2"
+            },
+            "eurooffice": {
+              "bytes": 217628,
+              "export_s": 0.14321283297613263,
+              "sha256": "8d5ee41a657cc51bcf9730235f2d52fdba4c656c8e2d2b6dcbb6f0deee9b11de"
+            },
+            "powerpoint": {
+              "bytes": 209361,
+              "export_s": 0.13811991619877517,
+              "sha256": "5696e0822b4cbb98a2d9aa5aca8e27d5405e32e27f97455197132cff0740eac0"
+            },
+            "preview": {
+              "bytes": 72761,
+              "sha256": "6efba88d8210f5a3358913580d950f0bf594672b3448230c21f9c50bf2d8c063"
+            },
+            "svg": {
+              "bytes": 1724767,
+              "export_s": 0.04297333303838968,
+              "sha256": "5eecbe4a85bd1c93f7ad0c0391f6211db0bf6dd931c354bbc157bba27fe9450e"
+            }
+          },
+          "placement_s": 0.5350768330972642,
+          "population_sha256": "59b16f973b61fe0408fea49e93968e032df18573075d16c084f519a6e0ad2439",
+          "psnr": 46.91805647910166,
+          "size": [
+            320,
+            384
+          ],
+          "ssim": 0.9860161542892456
+        },
+        "500": {
+          "correction_s": 0.05579129187390208,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 73416,
+              "export_s": 0.01032612519338727,
+              "sha256": "70a13f5579b11f4f222ffeba201b2d36e5935e0c2b698257307618f44c73ea0e"
+            },
+            "epub": {
+              "bytes": 90477,
+              "export_s": 0.4204578751232475,
+              "sha256": "8e3c49a493cc35830f32a6deda180bdbd2553eacf6cd98947f27f8548d7be0ed"
+            },
+            "eurooffice": {
+              "bytes": 60763,
+              "export_s": 0.036462708143517375,
+              "sha256": "15e08dfef30736c71bf6985ea83e14b32fca4332023ff49ebd837de5f425d271"
+            },
+            "powerpoint": {
+              "bytes": 57511,
+              "export_s": 0.036278124898672104,
+              "sha256": "baeaaf60ac9293099ebd7e89b73fd777523ddb58dae8a678feae3ca62793a871"
+            },
+            "preview": {
+              "bytes": 50418,
+              "sha256": "cf882fa8cf37b2e6845ae90e84bedef407cbc358ec4c3b5e5578f46f0014a922"
+            },
+            "svg": {
+              "bytes": 431565,
+              "export_s": 0.010646790964528918,
+              "sha256": "97da61859d52e61aac60cd36fa6c58af54f9bace454ba0d5944cbf8c4bea500a"
+            }
+          },
+          "placement_s": 0.18074662517756224,
+          "population_sha256": "af89e44b0eb15f6f23862d604c9ff3f55c0d05bd110d0b411305fcac387bccf4",
+          "psnr": 39.81233122378781,
+          "size": [
+            320,
+            384
+          ],
+          "ssim": 0.9436799883842468
+        }
+      },
+      "source_sha256": "a8aafaeee649dd0cfb11fefb2c041a50fb29d677aee17e0676cb910b59e05aa8",
+      "split": "train"
+    },
+    "chameleon": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.17707404191605747,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 263185,
+              "export_s": 0.03944837488234043,
+              "sha256": "3be9cce9466300cee1122ee83c78b5dab749ee65a2e75e30ce98fc73c3d0f539"
+            },
+            "epub": {
+              "bytes": 292372,
+              "export_s": 0.762938667088747,
+              "sha256": "cf7ba4e67772a3cda13a6b6b9d24b6988ee77a4757ba464f2dcea2ece827a6bb"
+            },
+            "eurooffice": {
+              "bytes": 223037,
+              "export_s": 0.1397617079783231,
+              "sha256": "dd8ae99b3d763cbcc2d7d5f9a3f973562484b68eed25b877a25e68671b8666f2"
+            },
+            "powerpoint": {
+              "bytes": 190198,
+              "export_s": 0.13621762511320412,
+              "sha256": "d2c05a40149d5c5881e68c57a3b968049deb4b1c59f6cf6acbb60c1f8b1131a5"
+            },
+            "preview": {
+              "bytes": 142736,
+              "sha256": "1dca3c7014def8e48ffaa02befaef2279165f79ae99db5d54e4f642c72069b4f"
+            },
+            "svg": {
+              "bytes": 1746277,
+              "export_s": 0.042514834087342024,
+              "sha256": "db9550f8637a3b6c136faa08d906f436458d74cf912d8b2f9977985970642f29"
+            }
+          },
+          "placement_s": 0.5609163749031723,
+          "population_sha256": "5c63dc4a15b4c36be778e60a5328cc32a805ed12a287b45e1bc75041c80ef2c7",
+          "psnr": 30.400264415640716,
+          "size": [
+            364,
+            384
+          ],
+          "ssim": 0.9212333559989929
+        },
+        "500": {
+          "correction_s": 0.06983554200269282,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 72520,
+              "export_s": 0.010177708929404616,
+              "sha256": "b8ea5cc54c79a0f5c7acb5bd11ae15f9f1b04251669e4b777800163b20698d6f"
+            },
+            "epub": {
+              "bytes": 149968,
+              "export_s": 0.6954233329743147,
+              "sha256": "96c02dbac27c9d2f235add4b6018740fec1935e4d5aff5b90e07dc7131bbd5d7"
+            },
+            "eurooffice": {
+              "bytes": 61388,
+              "export_s": 0.036146916914731264,
+              "sha256": "dac764bb764e5b9c777e2b4abec035adea08e73839c23b70c6d4b0864e6058ee"
+            },
+            "powerpoint": {
+              "bytes": 50784,
+              "export_s": 0.034614874981343746,
+              "sha256": "ba42180a9c8f239f0bc143e258659b7802616e35f63646d435acacce9b03b3d9"
+            },
+            "preview": {
+              "bytes": 116610,
+              "sha256": "e94acecf4a1d8fa1d55c490fde673d37a4b1b1447cf0ac6336abed0d97f218a6"
+            },
+            "svg": {
+              "bytes": 435368,
+              "export_s": 0.01092958403751254,
+              "sha256": "619c5f1681b5e104ef9ea17af91c59d43f5c88276ad60f170704b06f20a03a27"
+            }
+          },
+          "placement_s": 0.18368949997238815,
+          "population_sha256": "adcb9d59d793df90df98c406d7e0f9fabbcac81822520e5d4d7612f80c5a7e91",
+          "psnr": 25.399650451064282,
+          "size": [
+            364,
+            384
+          ],
+          "ssim": 0.8218058347702026
+        }
+      },
+      "source_sha256": "0f0371c62d67893f5f94e1548fd8a516e012624a8cd38a2cefeed57557b7b325",
+      "split": "held_out"
+    },
+    "checkerboard": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.16073383414186537,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 259139,
+              "export_s": 0.039727832889184356,
+              "sha256": "5eddee67c65a371c9c1e541ad4d54045a87b7fa58d60be82689e101c48dd612e"
+            },
+            "epub": {
+              "bytes": 116452,
+              "export_s": 0.2835106668062508,
+              "sha256": "3dddb47b1ecb92534aa6aa45197ce2afb544c67fb5481768111a8849c5fc5dc1"
+            },
+            "eurooffice": {
+              "bytes": 187428,
+              "export_s": 0.14164620800875127,
+              "sha256": "eb37daa259068fe652c464e6b4944e90769af0eaa4f85681e34686f39cd524b0"
+            },
+            "powerpoint": {
+              "bytes": 119981,
+              "export_s": 0.13830720889382064,
+              "sha256": "a442587151330e56e065cd9ba5b52ab0c9aa130c1f73d23bd912bd9cd13ce987"
+            },
+            "preview": {
+              "bytes": 32850,
+              "sha256": "692d982409beb16ed007381a43b50640d2e22dd6d16737cba3851bf065d3c308"
+            },
+            "svg": {
+              "bytes": 1716727,
+              "export_s": 0.04257883317768574,
+              "sha256": "fd04862bc61bea0ac62e9f611cca06cacf8317a7a7a506685de710ba74662653"
+            }
+          },
+          "placement_s": 0.4430729590822011,
+          "population_sha256": "c83abe372b1f99e5a661afdcee4c0c03dfc4b48dbc254d852e1969f00126b5b4",
+          "psnr": 23.126880426940275,
+          "size": [
+            200,
+            200
+          ],
+          "ssim": 0.677645206451416
+        },
+        "500": {
+          "correction_s": 0.05483754095621407,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 66002,
+              "export_s": 0.010211959015578032,
+              "sha256": "07d7d6c2d333677af6a6f0b6296dac64f8668a1d8d18d8711ac4bba6d1136dfd"
+            },
+            "epub": {
+              "bytes": 50377,
+              "export_s": 0.15927808382548392,
+              "sha256": "3fc8204719684b492a7db3a3ecc1347faac8c6711e52e0788ba37f9c2859e096"
+            },
+            "eurooffice": {
+              "bytes": 51084,
+              "export_s": 0.03679862502031028,
+              "sha256": "891ae761ae42d4960c5052afec8998adfd0a70c6fdf4a80f2fb503ff9294dda8"
+            },
+            "powerpoint": {
+              "bytes": 33596,
+              "export_s": 0.034603666979819536,
+              "sha256": "47e240baa5cc1139878a703d00dbff55f890e72148dac175e935d9cba0441f36"
+            },
+            "preview": {
+              "bytes": 30947,
+              "sha256": "46e1ac01509397285f1bf3daa8cdc2100b486963079d4c2e368ffe813f8b4d92"
+            },
+            "svg": {
+              "bytes": 429659,
+              "export_s": 0.010842540999874473,
+              "sha256": "e187f32248a45a6750b74fc8adb5fce98480d815a25abb9d1320636643a9305d"
+            }
+          },
+          "placement_s": 0.15353108290582895,
+          "population_sha256": "794651560be74daac8e8d058641a62984ca8acabd37d192da2455093cbbf28f9",
+          "psnr": 14.900723560500456,
+          "size": [
+            200,
+            200
+          ],
+          "ssim": 0.4648701250553131
+        }
+      },
+      "source_sha256": "cfe8c73c4b79af5faf8a8c401f354a8e7d9d4bbf2dd578edd08c8218f7a08a22",
+      "split": "held_out"
+    },
+    "chelsea": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.17375887488014996,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 263977,
+              "export_s": 0.03970175003632903,
+              "sha256": "74b138bbb37dc6a232e70753fff4b0c12a5bd46624ebeac3e0e58fbb68931089"
+            },
+            "epub": {
+              "bytes": 279157,
+              "export_s": 0.441375375026837,
+              "sha256": "950ec3a377d58989b82109611f422e735e23e6fa03a96de81e9f8ad9a82c61dd"
+            },
+            "eurooffice": {
+              "bytes": 225478,
+              "export_s": 0.1409202499780804,
+              "sha256": "df3c7167da1600820d44b36ea006f2f4df6192d9db10672e1bf811c29fe2573c"
+            },
+            "powerpoint": {
+              "bytes": 198050,
+              "export_s": 0.1369828749448061,
+              "sha256": "d5736a01f2febbd904fae14769bbc4c9078906ebc111aa578e2df44572ca5d86"
+            },
+            "preview": {
+              "bytes": 123082,
+              "sha256": "67db5849b2c4685f9e3e4d108b45763c3012f472d76362387e78aef04e4e23f5"
+            },
+            "svg": {
+              "bytes": 1735656,
+              "export_s": 0.04288441711105406,
+              "sha256": "3df6e765a6ed97d9148021cd785b1227d42567cd575ad01815081fb8d699f1c5"
+            }
+          },
+          "placement_s": 0.5105010829865932,
+          "population_sha256": "d610aa641f9b632284e46a42b509dcbbf686e109e6979ee412cddf44c2bec57b",
+          "psnr": 32.86288862995115,
+          "size": [
+            384,
+            255
+          ],
+          "ssim": 0.8882085680961609
+        },
+        "500": {
+          "correction_s": 0.061055250000208616,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 71041,
+              "export_s": 0.010255708126351237,
+              "sha256": "37509b57dc6cc00babd71735845aade3580390757d80021b6b74074e3f3e5363"
+            },
+            "epub": {
+              "bytes": 131068,
+              "export_s": 0.5522540421225131,
+              "sha256": "d3f1b8158399b766fa7a9d41a6f1f62ec5105d63f0df76f9dd3477cc51e675d9"
+            },
+            "eurooffice": {
+              "bytes": 61108,
+              "export_s": 0.03663933393545449,
+              "sha256": "73cb1663c4cf4dd46d1d04fd599d59a18f24af396752cf6b82f8479ec99bb103"
+            },
+            "powerpoint": {
+              "bytes": 51875,
+              "export_s": 0.03493620897643268,
+              "sha256": "b4981a8cbd53730e7d4b58716f505785968ddfe8d285af845d5bf024dc45f218"
+            },
+            "preview": {
+              "bytes": 97146,
+              "sha256": "696939aae552bac38c8fd173128927cea662cc175ef925d03f514f5af181dc9d"
+            },
+            "svg": {
+              "bytes": 430475,
+              "export_s": 0.01078079198487103,
+              "sha256": "20ace97612c778408b042fad7093979a2e0ce25851f4ba2f6785892c86e20610"
+            }
+          },
+          "placement_s": 0.17595462501049042,
+          "population_sha256": "d706456b6d070352de7499f51de6b81c80680169712193067f2c1edfa806f65e",
+          "psnr": 28.11908909490597,
+          "size": [
+            384,
+            255
+          ],
+          "ssim": 0.7457401752471924
+        }
+      },
+      "source_sha256": "04139bf9e23a2242a3e005b649174dddabeff8fa4b18a83707ecef23164f6512",
+      "split": "held_out"
+    },
+    "coffee": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.16972558316774666,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 264166,
+              "export_s": 0.04066874994896352,
+              "sha256": "2fe3b0897b0bbb1b543d739b37e8c2c42e742561ae1e274e059b7c6613b4605f"
+            },
+            "epub": {
+              "bytes": 270367,
+              "export_s": 0.5322652091272175,
+              "sha256": "ea38e77106955e848ecf444babfc11e5286ff7c857e282473a0d9c115165c3e2"
+            },
+            "eurooffice": {
+              "bytes": 222299,
+              "export_s": 0.1396217078436166,
+              "sha256": "45f3404e144509155db3863f33ebf62564bc5252d764a4bcb50314c0be2643f6"
+            },
+            "powerpoint": {
+              "bytes": 183328,
+              "export_s": 0.1339599578641355,
+              "sha256": "cfd1910c7d55afd5d82cf6165a9eb2e81eebdfd4681a42f630a725a18751f4e2"
+            },
+            "preview": {
+              "bytes": 124072,
+              "sha256": "97cb1e0a308d4a6c6700371a7e545824a4c2965c8f5bf2b4102dd40bd426d30a"
+            },
+            "svg": {
+              "bytes": 1740014,
+              "export_s": 0.04305700003169477,
+              "sha256": "5269cff31e8c486ffff9b3ccf18a556ac0f35b3a86e705456b9f1705555594fe"
+            }
+          },
+          "placement_s": 0.489387416979298,
+          "population_sha256": "a6ba363dc148d675eb4b0a66bb5aebbb554c1c510abc06f56f8ab0e7b6f06f43",
+          "psnr": 29.56734948186199,
+          "size": [
+            384,
+            256
+          ],
+          "ssim": 0.8111818432807922
+        },
+        "500": {
+          "correction_s": 0.06534695788286626,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 69228,
+              "export_s": 0.010846291901543736,
+              "sha256": "87070e6e5058f5e1fc93bc7d1e35a7c840027099d57a00bcac9a97153de13811"
+            },
+            "epub": {
+              "bytes": 125157,
+              "export_s": 0.5148057918995619,
+              "sha256": "7f1708efc5e81e6e7b242bdbe00176b2ff250a6070fb0bf15d08b12fedc3b357"
+            },
+            "eurooffice": {
+              "bytes": 59614,
+              "export_s": 0.038391040870919824,
+              "sha256": "164eb82141d97a76522fca78078196190d0ea0a320b4c5e132c5afaa165e17fb"
+            },
+            "powerpoint": {
+              "bytes": 45398,
+              "export_s": 0.036282874876633286,
+              "sha256": "679676bb19c993b045fbd9f31f51e0d68df18895a405aec2c093cc7e977fe275"
+            },
+            "preview": {
+              "bytes": 93329,
+              "sha256": "0b91b8c5618bc753be51ce85c0943185d128f7df434de5d09cb494ea5dd0cef7"
+            },
+            "svg": {
+              "bytes": 434394,
+              "export_s": 0.011182291200384498,
+              "sha256": "da41035e02245319804dde42e5c0ebf9bc442336a1088876bf15d25b99068981"
+            }
+          },
+          "placement_s": 0.1783183750230819,
+          "population_sha256": "0120d79cdbcbebf3c33a3f611c840b707707d62fab3452efc9ffec9ea63ec265",
+          "psnr": 24.663605920098473,
+          "size": [
+            384,
+            256
+          ],
+          "ssim": 0.6493200659751892
+        }
+      },
+      "source_sha256": "db0bfed42aff3e32c66d180b56ffd621218ddcf8d02fe522619b388ef5887c3b",
+      "split": "train"
+    },
+    "coins": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.16757633397355676,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 260407,
+              "export_s": 0.03983966703526676,
+              "sha256": "7c89b379b06100be2dbfe5af9c35f1eb2e1f20dd59ab20c2602726fb8a44de62"
+            },
+            "epub": {
+              "bytes": 253066,
+              "export_s": 0.5334573751315475,
+              "sha256": "9b68490d8daf214105e6143811de4043d70a6e7584513ec6288f78093c2d4a63"
+            },
+            "eurooffice": {
+              "bytes": 216393,
+              "export_s": 0.13950054114684463,
+              "sha256": "843274d490c92fd7244a14503773c8b5ebf50daef84fff25d9117f3aff275343"
+            },
+            "powerpoint": {
+              "bytes": 172953,
+              "export_s": 0.1371799169573933,
+              "sha256": "aff01df7dd444c43cfa0fbb7a0a108ebec0fa8e7e231160ae585236501cccf5b"
+            },
+            "preview": {
+              "bytes": 128771,
+              "sha256": "ba5c85f3c0ba4ea60e20e37d9cf9e491ee50e1b25d2c63aaa0c74760e079345c"
+            },
+            "svg": {
+              "bytes": 1741862,
+              "export_s": 0.04315912490710616,
+              "sha256": "8e8e4e14cbda90d57def402aee79591bcdd41861e657115ce2978db71b0165d2"
+            }
+          },
+          "placement_s": 0.5038534170016646,
+          "population_sha256": "a145bf8218ee7b5c61d8337a00b7dedd16eaca2ad64d01c533ead7448c9a8cb0",
+          "psnr": 27.43249665796506,
+          "size": [
+            384,
+            303
+          ],
+          "ssim": 0.7911950349807739
+        },
+        "500": {
+          "correction_s": 0.0602693329565227,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 68850,
+              "export_s": 0.010162083199247718,
+              "sha256": "8a323e8985f16d4e5f17b2f0c91bdc1c105d02e7ec06e7675f41367bf4dcb382"
+            },
+            "epub": {
+              "bytes": 129243,
+              "export_s": 0.4794779170770198,
+              "sha256": "ba17990dcef93cccf76eacfa30fed9e1dbe7186ef0e7101dd8b95b5fd929f5fb"
+            },
+            "eurooffice": {
+              "bytes": 57881,
+              "export_s": 0.03611333388835192,
+              "sha256": "e7a4dca423973025f27f94ad88b1fb51f3a08fe15d01779723e371ccb034327e"
+            },
+            "powerpoint": {
+              "bytes": 44264,
+              "export_s": 0.03476908407174051,
+              "sha256": "6206695b290c5de9ddb7ef64c9c2ca44032358b1e2c94d28a5ab0d16c8eef8c6"
+            },
+            "preview": {
+              "bytes": 102443,
+              "sha256": "06cf05a8b9b74957cbdec909c05a91c1988a18873d9373f247dbeebe6d1dc1ce"
+            },
+            "svg": {
+              "bytes": 436454,
+              "export_s": 0.010689249960705638,
+              "sha256": "e8b7179450eb80a5a546b76043b2937f327040c532f1dffab3bc937968078958"
+            }
+          },
+          "placement_s": 0.16699845809489489,
+          "population_sha256": "a741001ad0170a115eb98c7825cdf81a98e666bb34fd6ea5c1611ad6e8868649",
+          "psnr": 22.52842509674622,
+          "size": [
+            384,
+            303
+          ],
+          "ssim": 0.6148220300674438
+        }
+      },
+      "source_sha256": "6b55e767f2a05ca5e8f1e9654306f132ea9ec0b5e0a87336429c39329e05165c",
+      "split": "train"
+    },
+    "colorwheel": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.23800108418799937,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 264413,
+              "export_s": 0.039871750166639686,
+              "sha256": "481e6d939ceca39bd30a8d6e37eed802d632ec2ab3a4abb464706368fc7f7037"
+            },
+            "epub": {
+              "bytes": 246627,
+              "export_s": 0.9584896250162274,
+              "sha256": "5840160520c03de81718b5d4dfd7e03e6e5829697f728b12889109343498f477"
+            },
+            "eurooffice": {
+              "bytes": 220042,
+              "export_s": 0.1410595839843154,
+              "sha256": "35622cb27e22eca32217464bafb79824563927c6439040fae7c2fecb85a166ad"
+            },
+            "powerpoint": {
+              "bytes": 203563,
+              "export_s": 0.13666687509976327,
+              "sha256": "8af391c034f106a08be57cb8dcd9ce78ecdcaad0b3f53a2516315c1f3f7cc71c"
+            },
+            "preview": {
+              "bytes": 79390,
+              "sha256": "2c876c57e1f3544df4a0cfdd537a895aa3d32505d46516343a4435214a00796e"
+            },
+            "svg": {
+              "bytes": 1720112,
+              "export_s": 0.0423981249332428,
+              "sha256": "02cb6a89882cba71d530c2e1d01732153ff42ac04af6089bf82e604810a9c721"
+            }
+          },
+          "placement_s": 0.9879080418031663,
+          "population_sha256": "88ad109c12d719fb02d900f93da39d4febf9707cb5d28143e39def33a33e7e53",
+          "psnr": 44.69284585102567,
+          "size": [
+            371,
+            370
+          ],
+          "ssim": 0.9848526120185852
+        },
+        "500": {
+          "correction_s": 0.1200133329257369,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 76344,
+              "export_s": 0.0103255829308182,
+              "sha256": "cb3f52ebc3f5b3920aaa6ed9bb0d1830549b66955ed1d1bae145d12a605393c9"
+            },
+            "epub": {
+              "bytes": 118460,
+              "export_s": 0.8969674999825656,
+              "sha256": "15cb87a8cd13219864ab1eaa807607577bcbdcce6bbaba8239d07250a345ad77"
+            },
+            "eurooffice": {
+              "bytes": 60245,
+              "export_s": 0.03693137504160404,
+              "sha256": "0e1a3f55fb730387ce5e10b46b3354bc0832fd1ab481a4d53fb8937340aa6f05"
+            },
+            "powerpoint": {
+              "bytes": 55621,
+              "export_s": 0.03482350008562207,
+              "sha256": "e978e7e899f02df5d2e88c66ad4bfbc6c4ade3f096067b253646daedbaab35ee"
+            },
+            "preview": {
+              "bytes": 71601,
+              "sha256": "aee437a93692a1b534ef6f1e600b2e5fb10ec8b2bb36b1858e11cd7532658685"
+            },
+            "svg": {
+              "bytes": 430234,
+              "export_s": 0.011015084106475115,
+              "sha256": "8573221d20e6455de88de6a88783731ff13748ab28a376569b9dbf45f24d0e82"
+            }
+          },
+          "placement_s": 0.42811295902356505,
+          "population_sha256": "e0c976815f1b62871c6b4f2ac958727c9384846f23e81943e64c860b9749a535",
+          "psnr": 39.3873003408379,
+          "size": [
+            371,
+            370
+          ],
+          "ssim": 0.9609745144844055
+        }
+      },
+      "source_sha256": "ac3ce503a2fa8c7af20abd181dbfd9ae892c2ec06ea9251edd44d27f93aad327",
+      "split": "train"
+    },
+    "grass": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.16026662499643862,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 258182,
+              "export_s": 0.0414367918856442,
+              "sha256": "9cd4f0909d08cf883ef209d10cf818288932152dbf40ffa10ea9191bc1dcf7f5"
+            },
+            "epub": {
+              "bytes": 263845,
+              "export_s": 0.41542725008912385,
+              "sha256": "1cdfc06ccea53e4ec08957803031bed75d849445c4957f12ed003b5fea563505"
+            },
+            "eurooffice": {
+              "bytes": 201161,
+              "export_s": 0.14314316702075303,
+              "sha256": "ba31e0e21a1b6bc510aa112a1b77aa6f4f61b458327f296c03fbee6e00f4e67b"
+            },
+            "powerpoint": {
+              "bytes": 139901,
+              "export_s": 0.13906412501819432,
+              "sha256": "62427e16d0fabd714197ff41b63e032b54c32514abc698a54b81cddebbc01cad"
+            },
+            "preview": {
+              "bytes": 179583,
+              "sha256": "381bea3af199a41fd5f93194b2dbc5b31f56a1fbf7defcc67eb3acaf8ec29dce"
+            },
+            "svg": {
+              "bytes": 1705306,
+              "export_s": 0.04446225007995963,
+              "sha256": "0afab1f4877306c85e006b723cf650d7163480de00d0aa040cfc159b05734ea4"
+            }
+          },
+          "placement_s": 0.5123173750471324,
+          "population_sha256": "28e5ba9b173ea996cd4c925e712f63e9509b9cf5d37e17b56d6372a43b4f1a35",
+          "psnr": 20.338492541401735,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.526817798614502
+        },
+        "500": {
+          "correction_s": 0.05048212502151728,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 67416,
+              "export_s": 0.010526958853006363,
+              "sha256": "f2859c7906ca91bf35c4846c03020252b85e70d7b69942e4598e0fe5f8f3c28d"
+            },
+            "epub": {
+              "bytes": 110592,
+              "export_s": 0.35384112503379583,
+              "sha256": "57cac642e14b3766352203554d6f139fb826f04f8108715a596dda708c45ef5e"
+            },
+            "eurooffice": {
+              "bytes": 53831,
+              "export_s": 0.03612024988979101,
+              "sha256": "5dbd80679bad2802baa12e767f2cc0b09a5737b6ae51baca3c0d2cd407b5bad7"
+            },
+            "powerpoint": {
+              "bytes": 38062,
+              "export_s": 0.03513908293098211,
+              "sha256": "cc7a4583fe9f2641b6e8dd7294a97744a73c551cd3ba0f9189d64f476ba4562f"
+            },
+            "preview": {
+              "bytes": 97530,
+              "sha256": "91da742d015fd37ed89bdb7010d93391d6d8ed0e143a5b598930c04d9c4d16b6"
+            },
+            "svg": {
+              "bytes": 423786,
+              "export_s": 0.010702457977458835,
+              "sha256": "59c9e747d10116f528ae118b2e72abb8dbb48594099ebe067ef0b38da89f0fb4"
+            }
+          },
+          "placement_s": 0.16043670801445842,
+          "population_sha256": "b86f5957bb3e1d47a291532e6ffc2e577961a126be7af60ad840cc16f39b7fe9",
+          "psnr": 18.0545783845696,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.22731946408748627
+        }
+      },
+      "source_sha256": "13c9119a49869dbdb2ec856bdd02e205b598fd98036d0246ebe561a153ac84f5",
+      "split": "held_out"
+    },
+    "gravel": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.15471566701307893,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 258584,
+              "export_s": 0.04158216598443687,
+              "sha256": "7b0c937a944b091fda857faae94f00cbea79eddca34ff3a400265a70eb1d56ef"
+            },
+            "epub": {
+              "bytes": 268203,
+              "export_s": 0.3820730000734329,
+              "sha256": "738a51b837640de81f46584ae2c499eaab16503b5ddcd7fcbc61e85c9cf601ab"
+            },
+            "eurooffice": {
+              "bytes": 200914,
+              "export_s": 0.1404256250243634,
+              "sha256": "cba233e6cbc9df8a25b4d795a1c1abcbf843a0f882099a5ed5e93b0ddb01098f"
+            },
+            "powerpoint": {
+              "bytes": 143935,
+              "export_s": 0.13520641694776714,
+              "sha256": "59ae03ba8857eb88b8251f1835b80323841349518bd4ecea9baf63e5a1e5dd5f"
+            },
+            "preview": {
+              "bytes": 185419,
+              "sha256": "fa2a145ddc1c140d1622abb73849a2d7ddced0fd5627839d481d9e11126a02a2"
+            },
+            "svg": {
+              "bytes": 1700545,
+              "export_s": 0.04344345792196691,
+              "sha256": "7afd8176aed907d7efd70c1428a86970b77ae69a46addc2da5c6a59c3365ea9e"
+            }
+          },
+          "placement_s": 0.5136764168273658,
+          "population_sha256": "44f0807bcad553306bb2d93d44aefe62667588d45174a3af3aec3ed01b8b9550",
+          "psnr": 21.66754087995364,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.6668086051940918
+        },
+        "500": {
+          "correction_s": 0.04942966694943607,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 66361,
+              "export_s": 0.01024366612546146,
+              "sha256": "942043a29d2662ee951c2b735630f6eb406b1f352ea2a0b2c1392f71fb205ff5"
+            },
+            "epub": {
+              "bytes": 108033,
+              "export_s": 0.3155575408600271,
+              "sha256": "5e5b2e7f2e20ac01e3d563053af7b905789d0daad4a83d4afdf1c6cff801a8f9"
+            },
+            "eurooffice": {
+              "bytes": 52051,
+              "export_s": 0.03651233296841383,
+              "sha256": "488d154ae9aa4ba27183c84c4364755b6010f23fe87812f5320fbecaade69c01"
+            },
+            "powerpoint": {
+              "bytes": 35817,
+              "export_s": 0.03511562501080334,
+              "sha256": "062579559c96a652e136b509d3c37aed777a7d9ba93568057ed1fcd423b3bc49"
+            },
+            "preview": {
+              "bytes": 100092,
+              "sha256": "0efd4833c2da0a5013c579037243675abdad88ce590c7fbe2449107af6b78089"
+            },
+            "svg": {
+              "bytes": 421177,
+              "export_s": 0.011328082997351885,
+              "sha256": "c91b0b32664d0d3665c598ccefc1d638e647ea367255823367cd9dd1d16b7275"
+            }
+          },
+          "placement_s": 0.16191766713745892,
+          "population_sha256": "8f735ae1b1fc25a73583012cf0a566d46a1cd38b9b5307f65dcce80f996e3e13",
+          "psnr": 18.242627506897303,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.3142383396625519
+        }
+      },
+      "source_sha256": "e991e664b56be3a434f4c4915f9b722aa65b8d687404d2f7a79b3523478819cb",
+      "split": "train"
+    },
+    "hubble_deep_field": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.15561570902355015,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 264949,
+              "export_s": 0.039973124861717224,
+              "sha256": "34e1ca3ce188bb2410f11a377f672c4775f6029fd59f7d354527b8433cf0c974"
+            },
+            "epub": {
+              "bytes": 245751,
+              "export_s": 0.22061704192310572,
+              "sha256": "2c1d8dba87fa70087f2dbe3460a9b371861ca9816def9f378aaa9864ac94ea00"
+            },
+            "eurooffice": {
+              "bytes": 211107,
+              "export_s": 0.14139654207974672,
+              "sha256": "21420b028e8efc376c1a1129888875c7f053bda4d54fff52933e4236f7c96497"
+            },
+            "powerpoint": {
+              "bytes": 178979,
+              "export_s": 0.1342881249729544,
+              "sha256": "0582752dd332abac4892e862161865c4bec3dfd35a97828d4112d7231717d8c8"
+            },
+            "preview": {
+              "bytes": 80458,
+              "sha256": "6da8310e2bc42a055d5c440ccb31deace73674ff17ff158b080f7daa62920eab"
+            },
+            "svg": {
+              "bytes": 1751159,
+              "export_s": 0.042357249883934855,
+              "sha256": "3b6bd0fe99b113bc932c3bc0bca4742dee5786a0bcf66883f68a525810c158d3"
+            }
+          },
+          "placement_s": 0.4417545828036964,
+          "population_sha256": "00222dd84774105ce215fcb9816bdc7bbb81c05ead38175f52fe1449403836ff",
+          "psnr": 32.83490587008271,
+          "size": [
+            384,
+            335
+          ],
+          "ssim": 0.8598257303237915
+        },
+        "500": {
+          "correction_s": 0.042561624897643924,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 67089,
+              "export_s": 0.010358165949583054,
+              "sha256": "b5388e5265d96732bbaa4c281691afe2b6b7ce70cfd70114aa09997d543e314b"
+            },
+            "epub": {
+              "bytes": 102042,
+              "export_s": 0.10067966603673995,
+              "sha256": "9d37ebbfe7d032c941b6def61f3d3d376e93dda364ca6bf2ce0a75620dc6f648"
+            },
+            "eurooffice": {
+              "bytes": 57077,
+              "export_s": 0.03627858287654817,
+              "sha256": "c3f71d596aeb1e2206b7dc4f7ca46394a241e7424e9f6ca5237e53eb7603eed7"
+            },
+            "powerpoint": {
+              "bytes": 41791,
+              "export_s": 0.035173082957044244,
+              "sha256": "25705af7ea7c8d3c4313c4ed050eea94e28459ae2924490c78e7f2b009135ada"
+            },
+            "preview": {
+              "bytes": 53809,
+              "sha256": "30702444b01ff1dc4789e5abe94b2f9d41833bf166cef31555f53695e18268f3"
+            },
+            "svg": {
+              "bytes": 439815,
+              "export_s": 0.010901166824623942,
+              "sha256": "04302131b121b9054374584c9da45e3c7e357aa87a1976699c113020e7315d7b"
+            }
+          },
+          "placement_s": 0.13524283398874104,
+          "population_sha256": "5d13809136c8d0c7e62f3c29f31c4425faace0b14f55e94839bd0e34e41222ae",
+          "psnr": 27.592076213365186,
+          "size": [
+            384,
+            335
+          ],
+          "ssim": 0.7109200358390808
+        }
+      },
+      "source_sha256": "2b42034f3fc822fd32657c9078441a1442dc9b4212478c751dbd34e3cddb4326",
+      "split": "train"
+    },
+    "immunohistochemistry": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.2067931671626866,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 261345,
+              "export_s": 0.03988079191185534,
+              "sha256": "9a12a1fc0ce3e8dfd27f95589604eeb949f174bf7e18c123c9d990367b995c77"
+            },
+            "epub": {
+              "bytes": 353640,
+              "export_s": 0.5068452500272542,
+              "sha256": "c1f5aa99c06e851bc26d56529e8538a4329ada8aacc11d3251cd7786211773a5"
+            },
+            "eurooffice": {
+              "bytes": 225955,
+              "export_s": 0.1414898750372231,
+              "sha256": "c3e293a92e5264d7bf657eca8a580206f5ac1646360bc7d4b7ee1e6516275c33"
+            },
+            "powerpoint": {
+              "bytes": 189842,
+              "export_s": 0.13539512502029538,
+              "sha256": "21f300cc5a3551100be5d20bf99a223e8cc07826b988ab0512ad63ba96cf7c08"
+            },
+            "preview": {
+              "bytes": 212347,
+              "sha256": "cb540f5f2c00f494f76c011434ac1dd00f4a391debf69483781729c4238a3337"
+            },
+            "svg": {
+              "bytes": 1739426,
+              "export_s": 0.04234787495806813,
+              "sha256": "e7ec889c67d8c19dda87ab5d18def55afe3037acfd8ecae188a3462a70b3163a"
+            }
+          },
+          "placement_s": 0.5828132499009371,
+          "population_sha256": "36b6d364570905c1cc4cb15a6025129984251f65caae584a33be135bcf272180",
+          "psnr": 26.814172426122354,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.7298169732093811
+        },
+        "500": {
+          "correction_s": 0.0953183330129832,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 71464,
+              "export_s": 0.010140750091522932,
+              "sha256": "ba646fbf5ecd2498ce8c5bc05ad0bc16f7625f2c71792fa1be4b7a2c57b48606"
+            },
+            "epub": {
+              "bytes": 174790,
+              "export_s": 0.8165102498605847,
+              "sha256": "7ea1d2123b87da231e4a493f8139e785d8ce1dd8f01de22b13e1f439006042af"
+            },
+            "eurooffice": {
+              "bytes": 61585,
+              "export_s": 0.03689379198476672,
+              "sha256": "5fcb6e69e16f8c2c2cc4374d324f07b4cb49249b441055655306a5214fdb2cf5"
+            },
+            "powerpoint": {
+              "bytes": 50636,
+              "export_s": 0.035638249944895506,
+              "sha256": "eca21bd444ed8231632a37d1c22b73e28ea89644a3224ed889ec18a49fc3b18b"
+            },
+            "preview": {
+              "bytes": 148954,
+              "sha256": "219f5c80f3a72df742e5fee52aca2bc9de28aa8e978df91d5151f084d698ae64"
+            },
+            "svg": {
+              "bytes": 433616,
+              "export_s": 0.010699375066906214,
+              "sha256": "f0c0cab7550c596c1a8dde54480495a15ea5d1f0348c017d7a3210ea5b0db151"
+            }
+          },
+          "placement_s": 0.22635783394798636,
+          "population_sha256": "65fb689b9dd723ce142271ed0e1fa45f29cb01973099a2aa83f86088cdf5dd47",
+          "psnr": 22.84161507280198,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.4480340778827667
+        }
+      },
+      "source_sha256": "a1a8e2f8b491d4faed53c4f8d4fa12fc4dcdc71f3a78b8cfd8662a783eb8d574",
+      "split": "train"
+    },
+    "logo": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.25537799997255206,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 263713,
+              "export_s": 0.04094908316619694,
+              "sha256": "b1bde70164008856d5cc6c3e7bd1655d692a26328e4fd79146672f7823c26bb4"
+            },
+            "epub": {
+              "bytes": 249746,
+              "export_s": 0.8614716660231352,
+              "sha256": "ce4ba4650f286dda15f936c528ba8d1da68c0be9150ad53ce0d0b393db08d768"
+            },
+            "eurooffice": {
+              "bytes": 218232,
+              "export_s": 0.14386087493039668,
+              "sha256": "df3b1061af64aa951c47fe378d92733eacf95af26f0e59692ffcb90451d78143"
+            },
+            "powerpoint": {
+              "bytes": 170289,
+              "export_s": 0.1385181660298258,
+              "sha256": "844d1d0f920712ba4f4e4ef9310fbb7f51268868cfe4ae87a9d1ced1f86128f7"
+            },
+            "preview": {
+              "bytes": 123032,
+              "sha256": "d3e5cf3fee4fcceadf6c6aa0625a952d13fec2cabc830445270dcaa6c4111ed8"
+            },
+            "svg": {
+              "bytes": 1749810,
+              "export_s": 0.04289070796221495,
+              "sha256": "9e26a798d2af36289b052608cdfb289293881770745ee953e9f118849ba3d1ff"
+            }
+          },
+          "placement_s": 0.7732548748608679,
+          "population_sha256": "8e6ac0c44b7e8f6b9a1ddc31b389f44c6a1eca1732ea687f21cbf8433deb61c2",
+          "psnr": 30.315620492700216,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.9367779493331909
+        },
+        "500": {
+          "correction_s": 0.12087412504479289,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 70753,
+              "export_s": 0.01060874992981553,
+              "sha256": "ca0a392cc0435156949d5e5806fc788f9ddaec1165bb084ca1bd18707278239a"
+            },
+            "epub": {
+              "bytes": 145483,
+              "export_s": 0.9176067500375211,
+              "sha256": "20de6905924cfe4dbd790faebdccd83728df30b00d975212978644a746183401"
+            },
+            "eurooffice": {
+              "bytes": 58311,
+              "export_s": 0.03868762496858835,
+              "sha256": "ea99759c7b5b34726b0157b9eccddc3e6daa7b9c71b2864509495026c3f98f11"
+            },
+            "powerpoint": {
+              "bytes": 45171,
+              "export_s": 0.03718204190954566,
+              "sha256": "85d66ef15bfd98714597e600edada35c4896e1232455a20db30f55b1cb6f2d80"
+            },
+            "preview": {
+              "bytes": 122755,
+              "sha256": "8eee0bf65bf26a9928dcb01d1892dbac9191f6e237ccb0b3ea9fad0eba36a4b3"
+            },
+            "svg": {
+              "bytes": 437149,
+              "export_s": 0.011440041940659285,
+              "sha256": "23af592de5d56e80268df08b16d04a7e7dafecebaf66ee732fb28e858afe3714"
+            }
+          },
+          "placement_s": 0.3540545420255512,
+          "population_sha256": "0c71ec63c97c1f7bbf2acf43957cdc14725028f08a4ef549b2ff37786bb6f4bc",
+          "psnr": 23.45638897156889,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.828368067741394
+        }
+      },
+      "source_sha256": "8146e1c4fb12dfb2373f3fb96bade5fe2faf9b859db32707df8e2a817437d428",
+      "split": "held_out"
+    },
+    "moon": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.1674892499577254,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 262104,
+              "export_s": 0.0397880831733346,
+              "sha256": "85dc50176c9764f95f238141a83cb2de1d7e7c97f1857ed6889457ed84d63281"
+            },
+            "epub": {
+              "bytes": 228151,
+              "export_s": 0.5306012500077486,
+              "sha256": "c437be10aa946e0f42b1d9b0f86b6dfe772c9b4375bac4d5707b3249f6208814"
+            },
+            "eurooffice": {
+              "bytes": 218446,
+              "export_s": 0.15917033283039927,
+              "sha256": "86d8752fb065b8928bdffc55284dcd8d5cbd15fd78eae1c5c2b58de843a1ccc3"
+            },
+            "powerpoint": {
+              "bytes": 201694,
+              "export_s": 0.14212216599844396,
+              "sha256": "73f70ac85f94e626b87c9f2f67446ebb0de2490b763167440194e7c85d7290f9"
+            },
+            "preview": {
+              "bytes": 72066,
+              "sha256": "c6770c8cc3a3e70a39192fb21e6e1e082295dd1241ad536918653685007c6d94"
+            },
+            "svg": {
+              "bytes": 1739188,
+              "export_s": 0.04326166701503098,
+              "sha256": "1772496022854746029da977c39a7a308a8034e0030aa1026468fee9d10febd3"
+            }
+          },
+          "placement_s": 0.4958732088562101,
+          "population_sha256": "182f0418db5a748f5fd407b5bf0bf597dccfcd7b3aa40a62795d2d2ac36ceedc",
+          "psnr": 41.91124809904966,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.9577696919441223
+        },
+        "500": {
+          "correction_s": 0.055530000012367964,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 73698,
+              "export_s": 0.010266165947541595,
+              "sha256": "6036e371707a22259d7b901332260993394b1348bd625088817bd13dc8b8fec3"
+            },
+            "epub": {
+              "bytes": 90605,
+              "export_s": 0.32856929185800254,
+              "sha256": "207ab8dd8508f3e7bd970276dbdc6f2930c8393e19dda5668a16a441150120b2"
+            },
+            "eurooffice": {
+              "bytes": 60481,
+              "export_s": 0.036229541990906,
+              "sha256": "21d38049a03407da44070f377a39edaf8a2d85165a993a4488ae8b920169f111"
+            },
+            "powerpoint": {
+              "bytes": 53806,
+              "export_s": 0.035508916014805436,
+              "sha256": "51f6b4f366130910e3e25de05a41f73a262c1c61266723d107a4ef6a7277af31"
+            },
+            "preview": {
+              "bytes": 53067,
+              "sha256": "89857758e249151b787f89968f42ca9f13fc7b986d6dcf8f67fca5defdde403f"
+            },
+            "svg": {
+              "bytes": 432675,
+              "export_s": 0.011031458852812648,
+              "sha256": "f3ee2050159f85475fc7896f3f5d176a81fee06a38ecc7211f2fd31d5a03657c"
+            }
+          },
+          "placement_s": 0.15111620794050395,
+          "population_sha256": "b2c1cdc7d3182da9b086e4dd7714abbe25fb8ed75732836e133f18ff12ca90f0",
+          "psnr": 37.867210874286116,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.9291991591453552
+        }
+      },
+      "source_sha256": "fd8ef8da2c89480ec8bc545a9f804682b86114fb248301907e29c2bfcd24bc81",
+      "split": "train"
+    },
+    "page": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.16086487495340407,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 261076,
+              "export_s": 0.039765499997884035,
+              "sha256": "3c4284f86d88467e5636aa589383ea61fce85668b5bb5457da8f8872ccab4ff8"
+            },
+            "epub": {
+              "bytes": 162900,
+              "export_s": 0.3570474998559803,
+              "sha256": "46d07f4f523744d728d1cffe59b4a46a4608a2cabc0c9dc87151e36a5913dfe9"
+            },
+            "eurooffice": {
+              "bytes": 191265,
+              "export_s": 0.14106908394023776,
+              "sha256": "f83319d6ac78d5c057f5ac191edae78ceddb110f5890a418bda43b18eb8dec00"
+            },
+            "powerpoint": {
+              "bytes": 128283,
+              "export_s": 0.13375575002282858,
+              "sha256": "455e4fccfdc29fb479af13088159280e1bd13b931803fe86ee1608cdfb12ade0"
+            },
+            "preview": {
+              "bytes": 80408,
+              "sha256": "369c61b8affbad82b6daf4a9d773295805b4a3366aee32299c25752dba9e9b19"
+            },
+            "svg": {
+              "bytes": 1694988,
+              "export_s": 0.04179816693067551,
+              "sha256": "09a8b7ab9999fa86ee3d2872bde6ccb192aecb8bd5229c9ab9cae1229205f307"
+            }
+          },
+          "placement_s": 0.4856168329715729,
+          "population_sha256": "9192dc761911bbb010809fb680dea9bb4cf799d503eb57b2c3620422b4a62e15",
+          "psnr": 25.62219560367589,
+          "size": [
+            384,
+            191
+          ],
+          "ssim": 0.8155806064605713
+        },
+        "500": {
+          "correction_s": 0.0594053331296891,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 69441,
+              "export_s": 0.010029749944806099,
+              "sha256": "256ed3e8e2bd5dab980f55ab4afa1f5ee96277358fa9b2b8d0a42a2639f074bc"
+            },
+            "epub": {
+              "bytes": 77162,
+              "export_s": 0.2995333750732243,
+              "sha256": "eed778e5557bd380083f815d299831157f19e1ccbea956963c8e9fb8deada434"
+            },
+            "eurooffice": {
+              "bytes": 52956,
+              "export_s": 0.03594616614282131,
+              "sha256": "cdfb2ac3ef7581e27c7681249edb16082a3fd3b3d36898e01a2cffcd9f35f565"
+            },
+            "powerpoint": {
+              "bytes": 38084,
+              "export_s": 0.034755750093609095,
+              "sha256": "4d05492dd98585cf75b97b559ba4bd36fe8808bc2d99ae8eff819f7e93eace12"
+            },
+            "preview": {
+              "bytes": 58701,
+              "sha256": "0dea8c154e87f877f2f6e68f1c4a731d1b813f29c43f793207dfc2d292a5733b"
+            },
+            "svg": {
+              "bytes": 422012,
+              "export_s": 0.010558417066931725,
+              "sha256": "fda80131c40027bf7a978ecf2e90a259f11e387de6e515cdb4ae59ecf4ea140a"
+            }
+          },
+          "placement_s": 0.17833770881406963,
+          "population_sha256": "d711de994f7dc50e94a43b9771e28983aa2d3c6bf41556c8a54d143eac314285",
+          "psnr": 20.040977365641616,
+          "size": [
+            384,
+            191
+          ],
+          "ssim": 0.634352445602417
+        }
+      },
+      "source_sha256": "79ea23d706e63c4aa3da53c5a82c59f7d3c64a8aa76ba3ee9bc8647ed1bf4a72",
+      "split": "train"
+    },
+    "retina": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.21603166591376066,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 261957,
+              "export_s": 0.04140162514522672,
+              "sha256": "144337b42f1ee10393c1d156c94825f2cf62db5558343feef076f4ede2f59275"
+            },
+            "epub": {
+              "bytes": 245503,
+              "export_s": 0.9906980409286916,
+              "sha256": "b73990955fbe08c09783a7757f2875b2ccef096c286c954663ec502aa5a25159"
+            },
+            "eurooffice": {
+              "bytes": 214489,
+              "export_s": 0.14658933295868337,
+              "sha256": "14021fb52b05d2690c925b5b51442db477e3a93385a506679fd6d41232864c9c"
+            },
+            "powerpoint": {
+              "bytes": 173829,
+              "export_s": 0.1404810829553753,
+              "sha256": "b32253d722e7e70edb68ddc99c402ec881968a91037f3d87c1a4e7601bc153bc"
+            },
+            "preview": {
+              "bytes": 105441,
+              "sha256": "1303e24cdc4cd6cb0beca6a502056d4740df8d50e91d4a78c3c79ee7afb1d9fa"
+            },
+            "svg": {
+              "bytes": 1716432,
+              "export_s": 0.04421179182827473,
+              "sha256": "4c098b83a2c0d1f3a1a8c824d6c5edec296d12f4cfc3a4589eccb2bce66c7097"
+            }
+          },
+          "placement_s": 0.80362966703251,
+          "population_sha256": "4bdf92d4006a991c2393126ca97f8a55cc92b4fc9048f53ad5a727cbcf36996a",
+          "psnr": 37.32267782038412,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.9141839146614075
+        },
+        "500": {
+          "correction_s": 0.09156812517903745,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 68056,
+              "export_s": 0.010231625055894256,
+              "sha256": "0a9b7ba177d9e1487aca532f1622a211070e7b92720dd6764b1ddd341b927ddc"
+            },
+            "epub": {
+              "bytes": 112827,
+              "export_s": 0.8942500830162317,
+              "sha256": "44c19076c933d2d1ad8ddd3812a4a92f1aad2454ad019faba7c8854ee8f3b0fc"
+            },
+            "eurooffice": {
+              "bytes": 56535,
+              "export_s": 0.036858457839116454,
+              "sha256": "6f22a626c739bd8ba15f842b840364ce43d2b76466265699edb5ebbfc86b9355"
+            },
+            "powerpoint": {
+              "bytes": 42352,
+              "export_s": 0.03514591697603464,
+              "sha256": "0ec91625bf1076dbe43d54e9e5478a93b506c6fee994f8d6e7bf78f80412f972"
+            },
+            "preview": {
+              "bytes": 83001,
+              "sha256": "0be119b653f38e23900ee2a01eabba43a3059cc698b58e587d4f6103c3426f55"
+            },
+            "svg": {
+              "bytes": 425535,
+              "export_s": 0.01088845799677074,
+              "sha256": "0efd631dcac9d44a77d89f284a35d89829e5efb549dbce69a94c70b9ebb8a46d"
+            }
+          },
+          "placement_s": 0.3661023748572916,
+          "population_sha256": "a44f64564ab6ea287bc11e5ba6088059d9c11888ae0d6496c0d0b95a1e91e4d6",
+          "psnr": 30.715464405643548,
+          "size": [
+            384,
+            384
+          ],
+          "ssim": 0.8083163499832153
+        }
+      },
+      "source_sha256": "913bfcca73dc2c75876eff0dc586ecfe27a8de70b9c2164effc290d3446ec3db",
+      "split": "train"
+    },
+    "rocket": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.16065895790234208,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 264559,
+              "export_s": 0.03982724994421005,
+              "sha256": "d724117f10a0dc5b13b84a16d72ed4997b475d4189024a1e24ab84598fd18fd8"
+            },
+            "epub": {
+              "bytes": 233950,
+              "export_s": 0.7591011251788586,
+              "sha256": "f7541ca2ce30dc2567e5a29d6a2aa05e841217b937f4b811aa394d73fa7b53ac"
+            },
+            "eurooffice": {
+              "bytes": 220601,
+              "export_s": 0.1411661661695689,
+              "sha256": "2e904f22fb4ca6043aba6573b4ae668e4f54646f9a91d7155f3b0561ab9385ad"
+            },
+            "powerpoint": {
+              "bytes": 188748,
+              "export_s": 0.13611833285540342,
+              "sha256": "1e7ee06834ed1b1184584b899c543426f7adbdd10d1639a24fe8fe905873ec1c"
+            },
+            "preview": {
+              "bytes": 83328,
+              "sha256": "51f654378098bf755deb520b1c0b000acf1a79addd60eea2edbbc97c88aab34c"
+            },
+            "svg": {
+              "bytes": 1731828,
+              "export_s": 0.043152499943971634,
+              "sha256": "42b8daa0d56c39a6d21d1679d74468c658f900cea7bceb8b94647e3fe019c722"
+            }
+          },
+          "placement_s": 0.5174101660959423,
+          "population_sha256": "e21442f2ac2fa6bb8cd64578f2d133da88e3251537688b7119aa47c0e6a026f5",
+          "psnr": 32.7482239076386,
+          "size": [
+            384,
+            256
+          ],
+          "ssim": 0.9124886393547058
+        },
+        "500": {
+          "correction_s": 0.056065334007143974,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 73389,
+              "export_s": 0.010326834162697196,
+              "sha256": "363a69ce306a1738aaeb199c3b429f8a221b2a14081a60d4d62b2ba2622fa777"
+            },
+            "epub": {
+              "bytes": 100606,
+              "export_s": 0.6141387498937547,
+              "sha256": "ac1b97c07beb7f7f49ddd1c306443dba0b018d4e7fa5848792a578f3ec5a3415"
+            },
+            "eurooffice": {
+              "bytes": 60868,
+              "export_s": 0.036404999904334545,
+              "sha256": "bfad78291bf69c606aba74ddb118def0d445614d06312152581bd400c5b03ea6"
+            },
+            "powerpoint": {
+              "bytes": 51413,
+              "export_s": 0.03549408307299018,
+              "sha256": "25791d6470288862ed56655894d4469bf9ff917694c05c138e7bcf60d3b73c33"
+            },
+            "preview": {
+              "bytes": 62579,
+              "sha256": "bacbb20efec00276fafaf42110227dc24e73da349a21dc5a52acf2eef839857e"
+            },
+            "svg": {
+              "bytes": 433443,
+              "export_s": 0.010766959050670266,
+              "sha256": "ec7dae7003491a5ed91608bc7b480aedb55d573f109d9cd2800ae79d78a9e31c"
+            }
+          },
+          "placement_s": 0.17988445796072483,
+          "population_sha256": "907c01e5ecbfa0eacf2e45afa6c8eb91f1152bfbd221c16170a1d106daacdfa3",
+          "psnr": 27.584306158458464,
+          "size": [
+            384,
+            256
+          ],
+          "ssim": 0.8240406513214111
+        }
+      },
+      "source_sha256": "84803e1c1b13f224d9db47e36acea0f18a139142036a4d039bb80342835f6ec0",
+      "split": "held_out"
+    },
+    "stereo_motorcycle": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.17067016707733274,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 260776,
+              "export_s": 0.04035758296959102,
+              "sha256": "c6f0d43ec0d925ef038b4c46a39064dff4737aa550771f8bf41343a77a46a8ac"
+            },
+            "epub": {
+              "bytes": 264620,
+              "export_s": 0.45115762506611645,
+              "sha256": "d2ae273c720bb6dec716f4753f2d00d3a7db4f46547e2590d77712f77110cbfc"
+            },
+            "eurooffice": {
+              "bytes": 219137,
+              "export_s": 0.14188495790585876,
+              "sha256": "99d6f9bf4999fa4fd057e07d8aa62f3d4feac74ce0be65e18fa2b3acb6dc791f"
+            },
+            "powerpoint": {
+              "bytes": 168247,
+              "export_s": 0.13474424998275936,
+              "sha256": "a52aa15bb7737c69741fad94a726c9213ce4a605b2ef3ef653c95bdc4276a3f1"
+            },
+            "preview": {
+              "bytes": 140055,
+              "sha256": "8bf04aeb76e14997e5064180a580c45b41ffacf5fedd3d05e4e44cc485da1359"
+            },
+            "svg": {
+              "bytes": 1727793,
+              "export_s": 0.0426852498203516,
+              "sha256": "46390c478f22e2811e3a352a0db707235ba3681a8b10d871aeb7a496b204c6aa"
+            }
+          },
+          "placement_s": 0.5074852909892797,
+          "population_sha256": "7ff38fed1d40d14d739fcb16c6e44928f7bac21bd3f5e176860a8957a0868977",
+          "psnr": 24.709015801370594,
+          "size": [
+            384,
+            259
+          ],
+          "ssim": 0.7644599676132202
+        },
+        "500": {
+          "correction_s": 0.06763437506742775,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 69187,
+              "export_s": 0.010176624869927764,
+              "sha256": "2b974007f948c0d639046ffadd8c5c77dea1b1b05d28c63830ca072cac4865a8"
+            },
+            "epub": {
+              "bytes": 133293,
+              "export_s": 0.4568790409248322,
+              "sha256": "0575368301a63e23d4bc13008397992fabaf374914ddd89f68ee33cd0dd87399"
+            },
+            "eurooffice": {
+              "bytes": 58486,
+              "export_s": 0.03695391700603068,
+              "sha256": "9bcede1b5ce45f27eb4314116bf46df53443f0ebb7fe3770fdbc3bd3ee3ac64f"
+            },
+            "powerpoint": {
+              "bytes": 43204,
+              "export_s": 0.03496999992057681,
+              "sha256": "02ecdc37da972c9f3adb732b70116ba5888ece085823d90440f88049d6af8af6"
+            },
+            "preview": {
+              "bytes": 108297,
+              "sha256": "0e3ecf035928181128762dd10c9f98421ed2ba4686fa2ae9f2897553e0cd1d1e"
+            },
+            "svg": {
+              "bytes": 432373,
+              "export_s": 0.010973208118230104,
+              "sha256": "83bfff6887bc671afe801779cd158f3faff35195e6ac0f6a26226bfb41b71dc3"
+            }
+          },
+          "placement_s": 0.20464633405208588,
+          "population_sha256": "db5c72387b86da6c5ff94fb96f7c61882d4ee72c398167a7f5473ffac6395db5",
+          "psnr": 19.874648880483214,
+          "size": [
+            384,
+            259
+          ],
+          "ssim": 0.5378891825675964
+        }
+      },
+      "source_sha256": "c97c007236dbd70f62b6c5ac43e5b84f6e721f216328fcf6826a2c9fa86274b2",
+      "split": "train"
+    },
+    "text": {
+      "fits": {
+        "2000": {
+          "correction_s": 0.14563237503170967,
+          "count": 2000,
+          "files": {
+            "css": {
+              "bytes": 263907,
+              "export_s": 0.04186862497590482,
+              "sha256": "e5798d4e1fddfef3762947792858bcbeaa93be21e64418da6329eaa711eb1efd"
+            },
+            "epub": {
+              "bytes": 203975,
+              "export_s": 0.33216683310456574,
+              "sha256": "f45cb0127185223f5c10cd6e7dbb64bae038753f7add7549066adfe3a71ccc0a"
+            },
+            "eurooffice": {
+              "bytes": 215991,
+              "export_s": 0.1465080832131207,
+              "sha256": "39c7f7c685db6c96fbc2be75db1b5ad7d0fc4e27448192a7cbfb5fa9357d9ae4"
+            },
+            "powerpoint": {
+              "bytes": 196004,
+              "export_s": 0.13968933280557394,
+              "sha256": "f296a07ad3aec6eaaeff31446e81d3ba09f396fdfa921888dda69a7dfda3bd51"
+            },
+            "preview": {
+              "bytes": 52692,
+              "sha256": "decdb52e8833a83789152318b5bfac3deaee12bfc8f8ee83b0cff9952fd18244"
+            },
+            "svg": {
+              "bytes": 1732095,
+              "export_s": 0.043646040838211775,
+              "sha256": "23752de5dc2c0d5081a96bb4e4e138f752d5fcf8183335f1407261ea5cd3fe3d"
+            }
+          },
+          "placement_s": 0.4033297498244792,
+          "population_sha256": "5055762db365f2847927b1a63dc8123b3013308f3f139c7e4f7bb14ec030c08b",
+          "psnr": 35.925665113555795,
+          "size": [
+            384,
+            147
+          ],
+          "ssim": 0.9089305400848389
+        },
+        "500": {
+          "correction_s": 0.041791750118136406,
+          "count": 500,
+          "files": {
+            "css": {
+              "bytes": 71739,
+              "export_s": 0.010175416944548488,
+              "sha256": "45144f14411efbe04d94c674fd287efb4ebf315de62981b5b74bb6fbb352aa84"
+            },
+            "epub": {
+              "bytes": 71825,
+              "export_s": 0.1802344999741763,
+              "sha256": "f348570ee99adde2cff4096ebf0e99fcb02a7caede7f008a1c12624631547cb0"
+            },
+            "eurooffice": {
+              "bytes": 56520,
+              "export_s": 0.03645300003699958,
+              "sha256": "e662c1dba75a1da975e6d0ba8aa8f641d23c9ce97ffcbba713a9a9d82ceefb80"
+            },
+            "powerpoint": {
+              "bytes": 46278,
+              "export_s": 0.03499683295376599,
+              "sha256": "eabb46296dc2273329898a64ad967907752c3260074c5d1865d1596164742c83"
+            },
+            "preview": {
+              "bytes": 41840,
+              "sha256": "95ffea2930017507466841f459ad364b545e0d13657419462d71081189d6e647"
+            },
+            "svg": {
+              "bytes": 424716,
+              "export_s": 0.010639459127560258,
+              "sha256": "a31178d8396ba59d42022d64b46415a464110a45b685a27fd366d4a6aede9b8d"
+            }
+          },
+          "placement_s": 0.13340329192578793,
+          "population_sha256": "041306b3b8b6ef11c6660b9e966a2e7559e53ce91abfc598f1288d543bb770b6",
+          "psnr": 29.622821092730526,
+          "size": [
+            384,
+            147
+          ],
+          "ssim": 0.8344790935516357
+        }
+      },
+      "source_sha256": "df27150ce0da4fd011a06c3c2eb6c9edfa0bd17062ec722e03172fa4bffe9eb7",
+      "split": "held_out"
+    }
+  },
+  "machine": "Apple M5 (Darwin arm64)",
+  "preset": "fast",
+  "python": "3.13.18",
+  "seed": 0,
+  "started_utc": "2026-12-17T19:05:15+00:00",
+  "version": "0.4.0",
+  "weights": {
+    "placement.f16": "9a7c7217cd493afa328d6cd172415450d5b2a4fd692a34a2c42742ee5e87aabc",
+    "refine.f16": "42d8087ad27f3b7cc5b1e9813a03450bade53bc411bd8a157a05043e14fad3d2"
+  }
+}

@@ -127,6 +127,7 @@ def test_default_email_population_stays_below_clipping_guard():
     ("output_format", "suffix"),
     [
         ("svg", ".svg"),
+        ("epub", ".epub"),
         ("pptx", ".pptx"),
         ("canvas", ".html"),
         ("css", ".html"),

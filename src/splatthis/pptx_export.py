@@ -87,6 +87,25 @@ def save_drawingml(
         raise
 
 
+PPTX_TARGETS = ("standard", "powerpoint", "eurooffice")
+
+
+def _slide_size(width: int, height: int, target: str) -> tuple[int, int, float]:
+    """Keep the page and group coordinate systems identical."""
+    if target not in PPTX_TARGETS:
+        raise ValueError(f"Unknown PPTX target: {target}")
+    base = pptx_emu_scale(width, height)
+    cx, cy = px_to_emu(width, base), px_to_emu(height, base)
+    # EuroOffice starts its radial fill at a fixed 1 mm radius. Give small
+    # artwork more physical room without enlarging pages past 12 inches.
+    factor = (
+        min(3.0, max(1.0, 12 * 914400 / max(1, cx, cy)))
+        if target == "eurooffice"
+        else 1.0
+    )
+    return max(1, round(cx * factor)), max(1, round(cy * factor)), factor
+
+
 def generate_drawingml_slide_content(
     splats: List[GaussianSplat],
     width: int,
@@ -95,6 +114,7 @@ def generate_drawingml_slide_content(
     background_linear_rgb: Optional[npt.NDArray[Any]] = None,
     splat_style: str = DEFAULT_PPTX_SPLAT_STYLE,
     painter_order: str = PPTX_PAINTER_ORDER_BACK_TO_FRONT,
+    target: str = "standard",
 ) -> str:
     """Generate PresentationML slide XML containing DrawingML ellipse shapes."""
     normalized_splat_style = _normalize_pptx_splat_style(splat_style)
@@ -102,8 +122,9 @@ def generate_drawingml_slide_content(
     # Small canvases would emit a sub-inch slide, which is schema-invalid;
     # scale the whole composition uniformly instead (see pptx_emu_scale).
     emu_scale = pptx_emu_scale(width, height)
-    slide_width_emu = max(px_to_emu(width, emu_scale), 1)
-    slide_height_emu = max(px_to_emu(height, emu_scale), 1)
+    slide_width_emu, slide_height_emu, page_scale = _slide_size(width, height, target)
+    if target != "standard" and normalized_splat_style != "gradient":
+        raise ValueError("Renderer-specific PPTX targets require gradient fills")
 
     lines: List[str] = []
 
@@ -167,6 +188,8 @@ def generate_drawingml_slide_content(
                         k_sigma,
                         emu_scale=emu_scale,
                         splat_style=normalized_splat_style,
+                        target=target,
+                        page_scale=page_scale,
                     )
                 )
                 shape_id += 1
@@ -190,6 +213,8 @@ def generate_drawingml_slide_content(
                     k_sigma,
                     emu_scale=emu_scale,
                     splat_style=normalized_splat_style,
+                    target=target,
+                    page_scale=page_scale,
                 )
             )
             shape_id += 1
@@ -330,12 +355,45 @@ def _solid_fill_lines(color_hex: str, alpha_units: int) -> List[str]:
     )
 
 
+def _eurooffice_gradient(
+    x: int,
+    y: int,
+    w: int,
+    h: int,
+    footprint: float,
+    alpha: float,
+    offsets: np.ndarray,
+) -> tuple[int, int, int, int, np.ndarray]:
+    """Approximate elliptical falloff in EuroOffice's circular brush.
+
+    The fitted constants come from the chameleon experiment. Trim the
+    minor axis and compensate the opacity of the constant-colour core.
+    """
+    ratio = h / w
+    inner = 2 * 36000 * footprint / w  # 1 mm in major-axis standard deviations
+    major = min(footprint, max(1.63, footprint - 0.60 * max(0, inner - 1)))
+    minor = min(major, 1.85 / math.sqrt(max(0.01, 1 - ratio * ratio)))
+    new_w = max(1, round(w * major / footprint))
+    new_h = max(1, round(h * minor / footprint))
+    dist = inner * (1 - offsets) + major * offsets
+    dist[0] = min(inner, major) * 0.68
+    if major <= inner:
+        dist.fill(dist[0])
+    # Reproduce the opacity precision of the measured DrawingML profile.
+    strength = -math.log1p(-round(-math.expm1(-alpha) * 100000) / 100000)
+    density = np.exp(-0.5 * (dist / 0.96) ** 2)
+    stops = -np.expm1(-strength * density * (1 - 0.24 * (1 - ratio * ratio)))
+    return round(x + (w - new_w) / 2), round(y + (h - new_h) / 2), new_w, new_h, stops
+
+
 def _splat_to_drawingml_shape_lines(
     splat: GaussianSplat,
     shape_id: int,
     k_sigma: float,
     emu_scale: float = 1.0,
     splat_style: str = DEFAULT_PPTX_SPLAT_STYLE,
+    target: str = "standard",
+    page_scale: float = 1.0,
 ) -> List[str]:
     """Convert one Gaussian splat to a DrawingML ellipse shape.
 
@@ -355,17 +413,25 @@ def _splat_to_drawingml_shape_lines(
         splat, k_sigma, emu_scale
     )
 
-    # Radial gradient stops mirroring the renderer's per-splat alpha-over
-    # opacity 1 - exp(-α · exp(-r²/2σ²)). PPTX gradient-fill renders at
-    # ~0.4× the trainer's alpha; PPTX_GRADIENT_ALPHA_SCALE compensates.
-    # path="shape" matched the PowerPoint roundtrip better than "circle".
-    alpha_clamped = float(np.clip(splat.alpha * PPTX_GRADIENT_ALPHA_SCALE, 0.0, 1.0))
+    # Preserve the original output unless a specific renderer was requested.
+    strength = PPTX_GRADIENT_ALPHA_SCALE if target == "standard" else 1.0
+    alpha_clamped = float(np.clip(splat.alpha * strength, 0.0, 1.0))
+    if target != "standard":
+        shift = EMU_PER_PX * emu_scale * 0.5
+        x_emu = round(round(x_emu + shift) * page_scale)
+        y_emu = round(round(y_emu + shift) * page_scale)
+        w_emu, h_emu = round(w_emu * page_scale), round(h_emu * page_scale)
     footprint = ELLIPSE_OVERLAP_BOOST * k_sigma
     # One definition of the opacity curve, shared with the SVG and CSS
     # emitters and with the training proxy that models this deck. Restating
     # it here is how the curve came to exist in three places.
     offsets = np.linspace(0.0, 1.0, SVG_GRADIENT_STOPS)
-    opacities = _gaussian_opacity_curve(offsets, alpha_clamped, footprint)
+    if target == "eurooffice":
+        x_emu, y_emu, w_emu, h_emu, opacities = _eurooffice_gradient(
+            x_emu, y_emu, w_emu, h_emu, footprint, alpha_clamped, offsets
+        )
+    else:
+        opacities = _gaussian_opacity_curve(offsets, alpha_clamped, footprint)
     stop_lines: List[str] = []
     for t, opacity in zip(offsets, opacities):
         pos = int(round(float(t) * 100000.0))
@@ -567,6 +633,7 @@ def save_pptx_with_splats(
     splat_style: str = DEFAULT_PPTX_SPLAT_STYLE,
     painter_order: str = PPTX_PAINTER_ORDER_BACK_TO_FRONT,
     embed_population: bool = False,
+    target: str = "standard",
 ) -> None:
     """
     Save a self-contained PPTX containing native DrawingML splat shapes.
@@ -587,6 +654,7 @@ def save_pptx_with_splats(
         background_linear_rgb=background_linear_rgb,
         splat_style=splat_style,
         painter_order=painter_order,
+        target=target,
     )
     embedded_population = None
     if embed_population and ordered_splats:
@@ -600,6 +668,7 @@ def save_pptx_with_splats(
         output_path=output_path,
         splat_count=len(ordered_splats),
         embedded_population=embedded_population,
+        target=target,
     )
 
 
@@ -611,12 +680,11 @@ def save_pptx_with_drawingml_content(
     output_path: str,
     splat_count: int,
     embedded_population: Optional[Tuple[str, str]] = None,
+    target: str = "standard",
 ) -> None:
     """Package already-emitted DrawingML without generating it a second time."""
 
-    _emu_scale = pptx_emu_scale(width, height)
-    slide_cx = max(px_to_emu(width, _emu_scale), 1)
-    slide_cy = max(px_to_emu(height, _emu_scale), 1)
+    slide_cx, slide_cy, _ = _slide_size(width, height, target)
     now_iso = (
         datetime.now(timezone.utc)
         .replace(microsecond=0)

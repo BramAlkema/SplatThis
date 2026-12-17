@@ -172,18 +172,19 @@ def population_from_svg(svg_text: str) -> List[GaussianSplat]:
 
 
 def load_population(path: str) -> List[GaussianSplat]:
-    """Load a population from an embedded-population SVG or a raw JSON file.
+    """Load a population from a supported artifact or a raw JSON file.
 
-    Accepts either artifact this project can produce: an SVG written with
-    ``--embed-population``, or the canonical ``*.raw.json`` that
-    ``--save-json`` and the artifacts directory already emit. Callers get
-    splats without needing to know which.
+    SVG, EPUB, PPTX, and PNG carriers written with ``--embed-population`` are
+    recognized by suffix. The canonical ``*.raw.json`` written by
+    ``--save-json`` and artifact directories remains the plain-data path.
     """
     from pathlib import Path as _Path
 
     from .io import load_splats_json
 
     lowered = str(path).lower()
+    if lowered.endswith(".epub"):
+        return population_from_epub(path)
     if lowered.endswith(".pptx"):
         return population_from_pptx(path)
     if lowered.endswith(".png"):
@@ -200,6 +201,23 @@ def load_population(path: str) -> List[GaussianSplat]:
             f"--embed-population, or pass a population JSON instead"
         )
     return load_splats_json(path)
+
+
+def population_from_epub(path: str) -> List[GaussianSplat]:
+    """Extract a population from the SVG inside a SplatThis EPUB."""
+    import zipfile
+
+    artwork = "EPUB/images/artwork.svg"
+    with zipfile.ZipFile(path) as package:
+        if artwork not in package.namelist():
+            raise ValueError(f"no SplatThis SVG artwork in {path}")
+        svg = package.read(artwork).decode("utf-8")
+    if "<splatthis:population" not in svg:
+        raise ValueError(
+            f"no embedded splatthis population in {path}; re-export it "
+            f"with --embed-population"
+        )
+    return population_from_svg(svg)
 
 
 def pptx_population_part(splats: Sequence[GaussianSplat]) -> Tuple[str, str]:

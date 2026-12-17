@@ -183,13 +183,16 @@ def save_svg(
     )
 
 
-def save_splats_json(splats: List[GaussianSplat], output_path: str) -> None:
+def save_splats_json(
+    splats: List[GaussianSplat], output_path: str, *, scene: dict | None = None
+) -> None:
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(
             {
                 "schema": RAW_SPLAT_SCHEMA_VERSION,
+                **({"scene": scene} if scene is not None else {}),
                 "num_splats": len(splats),
                 "splats": [splat.to_raw_splat().to_dict() for splat in splats],
             },
@@ -224,23 +227,32 @@ def _windowed_ssim(left: np.ndarray, right: np.ndarray) -> float:
     pad = window // 2
     padded_left = np.pad(left, ((pad, pad), (pad, pad), (0, 0)), mode="reflect")
     padded_right = np.pad(right, ((pad, pad), (pad, pad), (0, 0)), mode="reflect")
-    shape = (window, window)
-    left_windows = np.lib.stride_tricks.sliding_window_view(
-        padded_left, shape, axis=(0, 1)
-    )
-    right_windows = np.lib.stride_tricks.sliding_window_view(
-        padded_right, shape, axis=(0, 1)
-    )
-    axes = (-2, -1)
-    mean_left = np.mean(left_windows, axis=axes)
-    mean_right = np.mean(right_windows, axis=axes)
-    var_left = np.mean((left_windows - mean_left[..., None, None]) ** 2, axis=axes)
-    var_right = np.mean((right_windows - mean_right[..., None, None]) ** 2, axis=axes)
-    covariance = np.mean(
-        (left_windows - mean_left[..., None, None])
-        * (right_windows - mean_right[..., None, None]),
-        axis=axes,
-    )
+    # Accumulate one window offset across the image at a time. This keeps
+    # the centered variance calculation without 49 copies of each channel.
+    height, width = left.shape[:2]
+    area = window * window
+    mean_left = np.zeros_like(left)
+    mean_right = np.zeros_like(right)
+    for y in range(window):
+        for x in range(window):
+            mean_left += padded_left[y : y + height, x : x + width]
+            mean_right += padded_right[y : y + height, x : x + width]
+    mean_left /= area
+    mean_right /= area
+
+    var_left = np.zeros_like(left)
+    var_right = np.zeros_like(right)
+    covariance = np.zeros_like(left)
+    for y in range(window):
+        for x in range(window):
+            dl = padded_left[y : y + height, x : x + width] - mean_left
+            dr = padded_right[y : y + height, x : x + width] - mean_right
+            var_left += dl * dl
+            var_right += dr * dr
+            covariance += dl * dr
+    var_left /= area
+    var_right /= area
+    covariance /= area
     c1 = 0.01**2
     c2 = 0.03**2
     numerator = (2 * mean_left * mean_right + c1) * (2 * covariance + c2)
@@ -298,6 +310,7 @@ def render_splats_preview_png(
     background_linear_rgb: Optional[np.ndarray] = None,
     embed_splats: Optional[List[GaussianSplat]] = None,
     embed_in_pixels: bool = False,
+    compositing_space: str = "linear",
 ) -> str:
     from .renderer import render_splats_numpy
 
@@ -306,6 +319,7 @@ def render_splats_preview_png(
         width,
         height,
         background_linear_rgb=background_linear_rgb,
+        compositing_space=compositing_space,
     )
     image = Image.fromarray(
         np.round(linear_to_srgb(rendered) * 255.0).astype(np.uint8), mode="RGB"

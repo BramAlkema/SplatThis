@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Build the live corpus study and artifact appendix for GitHub Pages.
+"""Maintain the original 0.3.2 corpus study and artifact appendix.
+
+Use build_fast_gallery.py for the current comparison page.
 
 The page presents the aggregate evidence as a small artifact study, then shows
 the whole 21-image governing corpus side by side as its qualitative appendix.
@@ -20,7 +22,7 @@ Two modes:
   pixel-runtime pages remain committed deployment evidence; that removed
   runtime is not restored to the package. Splat counts are recorded in
   ``docs/corpus/stats.json`` at emit time.
-- default / ``--check`` renders ``docs/corpus/index.html`` from the
+- default / ``--check`` renders ``docs/corpus/0.3.2.html`` from the
   committed assets plus the cross-checked ledgers, failing closed on any
   missing artifact, missing stats, or registry mismatch.
 
@@ -40,7 +42,7 @@ from typing import Any, Dict, List, Tuple
 
 REPO = Path(__file__).resolve().parents[1]
 GALLERY = REPO / "docs" / "corpus"
-INDEX = GALLERY / "index.html"
+INDEX = GALLERY / "0.3.2.html"
 STATS = GALLERY / "stats.json"
 SOURCES = REPO / "result" / "corpus" / "images"
 RESULTS = REPO / "result" / "corpus" / "results.jsonl"
@@ -735,7 +737,7 @@ def main() -> int:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="verify docs/corpus/index.html matches assets and ledgers",
+        help="verify docs/corpus/0.3.2.html matches assets and ledgers",
     )
     args = parser.parse_args()
 
@@ -752,20 +754,20 @@ def main() -> int:
     if args.check:
         if current != rendered:
             print(
-                "docs/corpus/index.html is stale: it no longer matches the "
+                "docs/corpus/0.3.2.html is stale: it no longer matches the "
                 "assets and ledgers. Run `python tools/build_corpus_gallery.py`.",
                 file=sys.stderr,
             )
             return 1
-        print("docs/corpus/index.html is current.")
+        print("docs/corpus/0.3.2.html is current.")
         return 0
 
     if current == rendered:
-        print("docs/corpus/index.html already current.")
+        print("docs/corpus/0.3.2.html already current.")
         return 0
     INDEX.parent.mkdir(parents=True, exist_ok=True)
     INDEX.write_text(rendered, encoding="utf-8")
-    print(f"docs/corpus/index.html rendered ({len(rendered):,} bytes).")
+    print(f"docs/corpus/0.3.2.html rendered ({len(rendered):,} bytes).")
     return 0
 
 
