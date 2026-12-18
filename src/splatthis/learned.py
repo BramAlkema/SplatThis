@@ -1,5 +1,6 @@
 """Greedy alpha-over fitting with circular or learned ellipse proposals."""
 
+import logging
 from collections.abc import Callable
 from functools import lru_cache
 from importlib.resources import files
@@ -7,6 +8,7 @@ from math import atan2, cos, hypot, sin, sqrt
 
 import numpy as np
 
+from . import hardware
 from .color import linear_to_srgb_float32, srgb_to_linear_float32
 from .splat import GaussianSplat, RawSplat
 
@@ -15,6 +17,7 @@ _PATCH = np.arange(-4, 5)
 
 
 Layers = tuple[tuple[np.ndarray, np.ndarray], ...]
+Predictor = Callable[[np.ndarray, Layers], np.ndarray]
 
 
 @lru_cache(maxsize=3)
@@ -52,6 +55,41 @@ def network(x: np.ndarray, layers: Layers) -> np.ndarray:
     return x
 
 
+def batched_predictor(backend: str = "auto") -> tuple[str, Predictor]:
+    """Select once per fit. Small sequential placement calls stay on NumPy."""
+    if backend == "numpy":
+        return "numpy", network
+    if backend not in ("auto", "mlx"):
+        raise ValueError(f"Unknown inference backend: {backend}")
+
+    if backend == "auto" and hardware.apple_chip() != "M5":
+        return "numpy", network
+
+    from .mlx_runtime import is_mlx_available, mx
+
+    if not is_mlx_available():
+        logging.getLogger(__name__).warning("MLX GPU unavailable. Using NumPy.")
+        return "numpy", network
+
+    def predict(x: np.ndarray, layers: Layers) -> np.ndarray:
+        z = mx.array(x, dtype=mx.float32)
+        for i, (weight, bias) in enumerate(layers):
+            # M5 can truncate FP32 inputs to TF32 for matrix products. Our
+            # weights already fit in FP16. Multiply the rounded activations
+            # and their remainder separately to keep the low bits locally.
+            w = mx.array(weight).T
+            high = z.astype(mx.float16).astype(mx.float32)
+            z = (high @ w) + ((z - high) @ w) + mx.array(bias)
+            if i < len(layers) - 1:
+                z = mx.maximum(z, 0)
+        result = np.asarray(z)
+        if not np.isfinite(result).all():
+            raise FloatingPointError("Non-finite MLX model activation")
+        return result
+
+    return "mlx", predict
+
+
 def _layers() -> Layers:
     return load_model("ellipse.f32", (81, 32, 32, 5))
 
@@ -60,12 +98,7 @@ def _predict(patches: np.ndarray) -> np.ndarray:
     return np.tanh(network(patches, _layers()))
 
 
-def _proposals(target, pixels, x, y, steps, learned, model=None):
-    if not learned:
-        for step in steps:
-            yield x, y, step, step, 0.0
-        return
-
+def _patches(target, pixels, x, y, steps):
     height, width = pixels.shape[:2]
     offsets = np.outer(steps, _PATCH)
     xs = (x + offsets[:, None, :]).clip(0, width - 1)
@@ -73,10 +106,10 @@ def _proposals(target, pixels, x, y, steps, learned, model=None):
     center = target[y, x] - pixels[y, x]
     samples = target[ys, xs] - pixels[ys, xs]
     patches = np.einsum("...c,c->...", samples, center) / max(center @ center, 1e-5)
-    patches = patches.reshape(-1, 81).clip(-1.5, 1.5)
-    predictions = (
-        _predict(patches) if model is None else np.tanh(network(patches, model))
-    )
+    return patches.reshape(-1, 81).clip(-1.5, 1.5)
+
+
+def _geometry(width, height, x, y, steps, predictions):
     for step, row in zip(steps, predictions):
         dx, dy, a, b, c = map(float, row)
         # Diagonalize L Lᵀ for the predicted Cholesky factor [[p, 0], [r, q]].
@@ -90,6 +123,20 @@ def _proposals(target, pixels, x, y, steps, learned, model=None):
             step * p * q / major,
             0.5 * atan2(2 * xy, xx - yy),
         )
+
+
+def _proposals(target, pixels, x, y, steps, learned, model=None, *, sample=None):
+    if not learned:
+        for step in steps:
+            yield x, y, step, step, 0.0
+        return
+    patches = (
+        _patches(target, pixels, x, y, steps) if sample is None else sample(x, y, steps)
+    )
+    predictions = (
+        _predict(patches) if model is None else np.tanh(network(patches, model))
+    )
+    yield from _geometry(pixels.shape[1], pixels.shape[0], x, y, steps, predictions)
 
 
 def _fit(target, pixels, geometry):
@@ -116,6 +163,25 @@ def _fit(target, pixels, geometry):
     return gain, geometry, color, ys, xs, update
 
 
+def _scorer(target, pixels):
+    from ._native import scorer
+
+    def numpy_best(proposals):
+        return max((_fit(target, pixels, p) for p in proposals), key=lambda p: p[0])
+
+    best = scorer(target, pixels, numpy_best)
+    backend = "NumPy" if best is numpy_best else "Rust"
+    logging.getLogger(__name__).info("Candidate scoring with %s", backend)
+    return best
+
+
+def _steps(w, h, n):
+    pitch = sqrt(w * h / (n + 16))
+    return sorted(
+        {min(24, max(1, int(f * pitch + 0.5))) for f in (0.0, 0.25, 0.65, 1.6)}
+    )
+
+
 def initialize_splats(
     image: np.ndarray,
     background: np.ndarray,
@@ -125,8 +191,13 @@ def initialize_splats(
     stop_placement: Callable[[int], bool] | None = None,
     *,
     model: Layers | None = None,
+    select_fit: Callable | None = None,
 ) -> list[GaussianSplat]:
-    """Place up to cap shapes, rescoring only the blocks touched by each winner."""
+    """Place up to cap shapes, optionally delegating candidate selection.
+
+    A selector receives the current residual maps and returns one _fit result.
+    Application, rescoring, ordering and stopping remain common to both paths.
+    """
     if mode not in {"residual", "learned"} or cap < 1:
         raise ValueError("Expected residual or learned and a positive shape budget")
     srgb = compositing_space == "srgb"
@@ -152,6 +223,13 @@ def initialize_splats(
 
     rescore(slice(0, h), slice(0, w))
     shapes = []
+    sample = None
+    if select_fit is None and mode == "learned":
+        from ._native import patch_sampler
+
+        sample = patch_sampler(target, pixels)
+    if select_fit is None:
+        score = _scorer(target, pixels)
     for n in range(cap):
         if n and stop_placement is not None and stop_placement(n):
             break
@@ -163,12 +241,14 @@ def initialize_splats(
         y, x = by * block, bx * block
         dy, dx = divmod(int(errors[y : y + block, x : x + block].argmax()), block)
         x, y = x + dx, y + dy
-        pitch = sqrt(w * h / (n + 16))
-        steps = sorted(
-            {min(24, max(1, int(f * pitch + 0.5))) for f in (0.0, 0.25, 0.65, 1.6)}
-        )
-        proposals = _proposals(target, pixels, x, y, steps, mode == "learned", model)
-        best = max((_fit(target, pixels, p) for p in proposals), key=lambda p: p[0])
+        steps = _steps(w, h, n)
+        if select_fit is None:
+            proposals = _proposals(
+                target, pixels, x, y, steps, mode == "learned", model, sample=sample
+            )
+            best = score(proposals)
+        else:
+            best = select_fit(target, pixels, scores, errors, x, y, steps, n, model)
         if best[0] <= 0:
             best = _fit(target, pixels, (x, y, 0.35, 0.35, 0.0))
         _, geometry, color, ys, xs, update = best

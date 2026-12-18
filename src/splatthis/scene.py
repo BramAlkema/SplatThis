@@ -15,7 +15,7 @@ from .epub_export import save_epub_with_splats
 from .io import generate_svg_content, save_splats_json
 from .pptx_export import PPTX_TARGETS, save_pptx_with_splats
 from .splat import RAW_SPLAT_SCHEMA_VERSION, GaussianSplat, RawSplat
-from .storage import atomic_write_text
+from .storage import atomic_write_text, write_svg_text
 
 OUTPUT_SUFFIXES = {
     "svg": ".svg",
@@ -35,7 +35,14 @@ def output_files(folder: Path) -> dict[str, Path]:
     }
 
 
-def validate_export(fmt: str, target: str, css: bool, hover: bool) -> None:
+def validate_export(
+    fmt: str,
+    target: str,
+    css: bool,
+    hover: bool,
+    svg_compact: bool = False,
+    output_path: str | Path | None = None,
+) -> None:
     if fmt not in (*OUTPUT_SUFFIXES, "all"):
         raise ValueError(f"Unknown format: {fmt}")
     if target not in PPTX_TARGETS:
@@ -44,6 +51,14 @@ def validate_export(fmt: str, target: str, css: bool, hover: bool) -> None:
         raise ValueError("A PPTX target requires PPTX output or all formats")
     if css and fmt not in ("all", "css"):
         raise ValueError("CSS options require CSS output or all formats")
+    if svg_compact and fmt not in ("all", "epub", "svg"):
+        raise ValueError("Compact SVG requires SVG, EPUB or all formats")
+    if (
+        output_path
+        and Path(output_path).suffix.lower() == ".svgz"
+        and fmt not in ("svg", "all")
+    ):
+        raise ValueError("A .svgz filename requires SVG output")
     if hover and fmt not in ("all", "epub"):
         raise ValueError("epub_hover_probe requires EPUB output")
 
@@ -130,6 +145,7 @@ class FittedScene:
         output_format: str,
         *,
         target: str = "standard",
+        svg_compact: bool = False,
         css_compact: bool = False,
         css_responsive: bool = False,
         css_animate: bool = False,
@@ -146,6 +162,8 @@ class FittedScene:
             target,
             css_compact or css_responsive or css_animate,
             epub_hover_probe,
+            svg_compact,
+            output_path,
         )
         paths = (
             output_files(Path(output_path))
@@ -172,6 +190,7 @@ class FittedScene:
                     background_linear_rgb=bg,
                     embed_population=embed_population,
                     hover_probe=epub_hover_probe,
+                    svg_compact=svg_compact,
                 )
             elif fmt == "eml":
                 save_css_email(
@@ -190,6 +209,7 @@ class FittedScene:
                         k_sigma=self.k_sigma,
                         background_linear_rgb=bg,
                         embed_population=embed_population,
+                        svg_compact=svg_compact,
                     )
                 elif fmt == "css":
                     content = generate_css_splat_html(
@@ -204,7 +224,10 @@ class FittedScene:
                     content = generate_native_canvas_html(
                         *args, k_sigma=self.k_sigma, background_linear_rgb=bg
                     )
-                atomic_write_text(path, content)
+                if fmt == "svg":
+                    write_svg_text(path, content)
+                else:
+                    atomic_write_text(path, content)
                 if output_format != "all":
                     return content
         return str(output_path)

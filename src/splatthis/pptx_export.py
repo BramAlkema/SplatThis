@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 import zipfile
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -305,10 +307,7 @@ def _splat_geometry_for_drawingml(
     rot_attr = f' rot="{rotation_units}"' if abs(rotation_units) > 0 else ""
 
     rgb_srgb = linear_to_srgb(np.array(splat.color[:3], dtype=np.float32))
-    r = int(np.clip(np.round(rgb_srgb[0] * 255), 0, 255))
-    g = int(np.clip(np.round(rgb_srgb[1] * 255), 0, 255))
-    b = int(np.clip(np.round(rgb_srgb[2] * 255), 0, 255))
-    color_hex = f"{r:02X}{g:02X}{b:02X}"
+    color_hex = np.rint(rgb_srgb * 255).astype(np.uint8).tobytes().hex().upper()
     return x_emu, y_emu, w_emu, h_emu, rot_attr, color_hex
 
 
@@ -386,6 +385,25 @@ def _eurooffice_gradient(
     return round(x + (w - new_w) / 2), round(y + (h - new_h) / 2), new_w, new_h, stops
 
 
+_OFFSETS = np.linspace(0.0, 1.0, SVG_GRADIENT_STOPS)
+
+
+@lru_cache(maxsize=1)
+def _gradient_format():
+    """Compile the fixed sequence of eight gradient stops once."""
+    stops = []
+    for i, t in enumerate(_OFFSETS):
+        stops.extend(
+            render_template_lines(
+                "drawingml/gradient_stop.xml",
+                position=round(float(t) * 100000),
+                color_hex="{color}",
+                alpha_units="{" + str(i) + "}",
+            )
+        )
+    return render_template("drawingml/gradient_fill.xml", stop_lines="\n".join(stops))
+
+
 def _splat_to_drawingml_shape_lines(
     splat: GaussianSplat,
     shape_id: int,
@@ -425,29 +443,17 @@ def _splat_to_drawingml_shape_lines(
     # One definition of the opacity curve, shared with the SVG and CSS
     # emitters and with the training proxy that models this deck. Restating
     # it here is how the curve came to exist in three places.
-    offsets = np.linspace(0.0, 1.0, SVG_GRADIENT_STOPS)
+    offsets = _OFFSETS
     if target == "eurooffice":
         x_emu, y_emu, w_emu, h_emu, opacities = _eurooffice_gradient(
             x_emu, y_emu, w_emu, h_emu, footprint, alpha_clamped, offsets
         )
     else:
         opacities = _gaussian_opacity_curve(offsets, alpha_clamped, footprint)
-    stop_lines: List[str] = []
-    for t, opacity in zip(offsets, opacities):
-        pos = int(round(float(t) * 100000.0))
-        a_units = int(np.clip(round(opacity * 100000.0), 0, 100000))
-        stop_lines.extend(
-            render_template_lines(
-                "drawingml/gradient_stop.xml",
-                position=pos,
-                color_hex=color_hex,
-                alpha_units=a_units,
-            )
-        )
-    fill_lines = render_template_lines(
-        "drawingml/gradient_fill.xml",
-        stop_lines="\n".join(stop_lines),
-    )
+    alpha_values = [
+        min(100000, max(0, round(float(value) * 100000.0))) for value in opacities
+    ]
+    fill_lines = _gradient_format().format(*alpha_values, color=color_hex).splitlines()
     return _drawingml_shape_lines(
         shape_id, x_emu, y_emu, w_emu, h_emu, rot_attr, fill_lines
     )
@@ -615,7 +621,7 @@ def _write_pptx_package(
 
     with atomic_output_path(output_path) as temporary:
         with zipfile.ZipFile(
-            temporary, "w", compression=zipfile.ZIP_DEFLATED
+            temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9
         ) as archive:
             for member_path, payload in members:
                 archive.writestr(member_path, payload)
@@ -662,7 +668,9 @@ def save_pptx_with_splats(
 
         embedded_population = pptx_population_part(ordered_splats)
     save_pptx_with_drawingml_content(
-        slide_xml=slide_xml,
+        # Only the generated ellipse slide is free of text nodes. Leave
+        # caller-supplied DrawingML in save_pptx_with_drawingml_content alone.
+        slide_xml=re.sub(r">\s+<", "><", slide_xml),
         width=width,
         height=height,
         output_path=output_path,

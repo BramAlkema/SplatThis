@@ -295,9 +295,9 @@ def optimize_stage_mlx(
 
     compiled_train_step = mlx.compile(_train_step)
 
-    start_loss_arr = _loss_with_plan(
-        trainable, plan.indices, plan.mask, plan.order, plan.tile_groups
-    )
+    initial_tree = trainable
+    initial_rendered = renderer.render(params.as_table(initial_tree), plan=plan)
+    start_loss_arr = loss_fn(initial_rendered, target, weights)
     mlx.eval(start_loss_arr)
     start_loss = _array_scalar(start_loss_arr)
     best_loss_arr = start_loss_arr
@@ -439,34 +439,36 @@ def optimize_stage_mlx(
                 avg_iter,
             )
 
-    # The loop's best-tracking only ever measures pre-step trees, so the
-    # final post-step tree is unmeasured; on a still-descending loss tail it
-    # is the true best. One extra forward pass closes that gap.
-    if iterations_run > 0:
-        final_loss_arr = _loss_with_plan(
-            trainable, plan.indices, plan.mask, plan.order, plan.tile_groups
-        )
-        final_better = final_loss_arr < best_loss_arr
-        best_loss_arr = mlx.where(final_better, final_loss_arr, best_loss_arr)
-        best_tree = {
-            key: mlx.where(final_better, trainable[key], best_tree[key])
-            for key in trainable
-        }
-        loss_arr = final_loss_arr
+    # The loop measures pre-update parameters and may reuse tile membership
+    # while ellipses move. Score both candidates on their actual geometry so
+    # the next stage sees the same loss as the scene we return.
+    final_rendered = initial_rendered
+    if iterations_run:
+        if plan_mode == "periodic" and iterations_run % plan_rebuild_interval:
+            rebuild_plan(trainable, count_as_training_rebuild=False)
+        final_rendered = renderer.render(params.as_table(trainable), plan=plan)
+        loss_arr = loss_fn(final_rendered, target, weights)
 
-    # Single final sync for end-of-stage scalars + best_tree materialization.
-    # Must precede elapsed_sec capture: in static/deferred-eval modes the loop
-    # body queues lazy ops and the real GPU work happens here.
-    mlx.eval(
-        loss_arr,
-        grad_norm_arr,
-        clip_factor_arr,
-        best_loss_arr,
-        *best_tree.values(),
-    )
+    if iterations_run > 1:
+        if plan_mode == "periodic":
+            rebuild_plan(best_tree, count_as_training_rebuild=False)
+        best_rendered = renderer.render(params.as_table(best_tree), plan=plan)
+        best_loss_arr = loss_fn(best_rendered, target, weights)
+    else:
+        best_tree, best_rendered, best_loss_arr = (
+            initial_tree,
+            initial_rendered,
+            start_loss_arr,
+        )
+
+    mlx.eval(loss_arr, grad_norm_arr, clip_factor_arr, best_loss_arr)
     elapsed_sec = time.perf_counter() - stage_t0
     end_loss = _array_scalar(loss_arr)
     best_loss = _array_scalar(best_loss_arr)
+    if start_loss < best_loss:
+        best_loss, best_tree, best_rendered = start_loss, initial_tree, initial_rendered
+    if end_loss < best_loss:
+        best_loss, best_tree, best_rendered = end_loss, trainable, final_rendered
     grad_norm = (
         _array_scalar(grad_norm_arr) if iterations_run > 0 else last_logged_grad_norm
     )
@@ -476,12 +478,6 @@ def optimize_stage_mlx(
         else last_logged_clip_factor
     )
     best_table_np = tree_to_numpy_table(params, best_tree)
-    if plan_mode == "periodic":
-        rebuild_plan(best_tree, count_as_training_rebuild=False)
-    if plan is None:
-        raise RuntimeError("MLX tile plan has not been built")
-    best_rendered = renderer.render(params.as_table(best_tree), plan=plan)
-    mlx.eval(best_rendered)
     rendered_np = np.asarray(best_rendered, dtype=np.float32)
     summary = _summarize_times(iter_times)
     metrics: Dict[str, Any] = {

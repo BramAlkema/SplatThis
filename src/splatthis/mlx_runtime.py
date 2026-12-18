@@ -30,6 +30,8 @@ def is_mlx_available() -> bool:
     metal = getattr(mx, "metal", None)
     probe = getattr(metal, "is_available", None)
     try:
+        if mx.default_device() != mx.gpu:
+            return False
         if probe is not None and not bool(probe()):
             return False
     except Exception:

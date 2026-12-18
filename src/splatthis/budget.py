@@ -12,7 +12,15 @@ class FitBudget:
     """
 
     def __init__(
-        self, seconds: float, start: float, fmt: str, diagnostics: bool, refine: bool
+        self,
+        seconds: float,
+        start: float,
+        fmt: str,
+        diagnostics: bool,
+        refine: bool,
+        *,
+        fast: bool = False,
+        rescale: bool = False,
     ):
         if not math.isfinite(seconds) or seconds <= 0:
             raise ValueError("seconds must be finite and positive")
@@ -20,6 +28,8 @@ class FitBudget:
         self.start = start
         self.fmt = fmt
         self.diagnostics = diagnostics
+        self.fast = fast
+        self.rescale = rescale
         self.placement_fraction = 0.55 if refine else 1.0
         self.count = 0
         self.placement_limited = False
@@ -35,7 +45,20 @@ class FitBudget:
         )
         # Scoring also has a fixed cost, especially for short conversions.
         diagnostics = 0.16 + count * 0.00035 if self.diagnostics else 0.0
-        return count * per_shape + diagnostics
+        fixed = 0.0
+        if self.fast:
+            # Rebuild the fitted scene once, map back to the output canvas
+            # and leave time for the writer (including gzip for SVGZ).
+            fixed = 0.01
+            if self.fmt in ("svg", "svgz"):
+                per_shape = 0.00004
+                if self.fmt == "svgz":
+                    fixed += 0.05
+            elif self.fmt == "pptx":
+                per_shape = 0.00009
+            if self.rescale:
+                per_shape += 0.000025
+        return fixed + count * per_shape + diagnostics
 
     def stop_placement(self, count: int) -> bool:
         self.count = count
@@ -48,6 +71,14 @@ class FitBudget:
         self.count = count
         self.last_check = None
         return not self.stop_refinement()
+
+    def stop_pass(self, durations: list[float] | None = None) -> bool:
+        """Predict a whole learned pass at its start, then check time per tile."""
+        estimate = 1.05 * max(durations[-2:]) if durations else 0.0
+        self.refinement_limited = (
+            time.perf_counter() + estimate + self.reserve(self.count) >= self.end
+        )
+        return self.refinement_limited
 
     def stop_refinement(self) -> bool:
         now = time.perf_counter()

@@ -1,16 +1,19 @@
-"""Single learned correction for an sRGB alpha-over population.
+"""Learned corrections for an sRGB alpha-over population.
 
 Compute local image derivatives in tiles, solve one small system per ellipse,
 then adjust the proposed steps with a frozen network. All steps are applied
 simultaneously, preserving the original drawing order and shape count.
 """
 
+import math
+import time
 from collections.abc import Callable
 
 import numpy as np
 
+from .budget import FitBudget
 from .color import linear_to_srgb_float32, srgb_to_linear_float32
-from .learned import Layers, load_model, network
+from .learned import Layers, Predictor, load_model, network
 from .splat import GaussianSplat, RawSplat
 
 # Position in local ellipse coordinates, log radii, scaled rotation, log
@@ -93,7 +96,11 @@ def _accumulate(out, uv, depth, weight, delta, errors, ratio):
     # through the nearer shapes and the colour hidden by this ellipse.
     q = (depth * delta).reshape(3, -1)
     e = errors.reshape(3, 3, -1)
-    z = weight.ravel()
+    _reduce(out, f, q, e, weight.ravel())
+
+
+def _reduce(out, f, q, e, z):
+    """Use the same reduction order for the NumPy and native sweeps."""
     length = np.einsum("ij,ij->j", q, q)
     out[:6, :6] += (f * length) @ f.T
     out[:6, 6:] += f @ (q * z).T
@@ -104,6 +111,15 @@ def _accumulate(out, uv, depth, weight, delta, errors, ratio):
 
 def _sweep(p, geom, indices, box, img=None, errors=None, out=None):
     """Alpha composite front to back, optionally accumulating visible derivatives."""
+    from ._native import composite
+
+    native = composite(p, geom, indices, box, img, errors, out, _reduce)
+    if native is not None:
+        return native
+    return _sweep_numpy(p, geom, indices, box, img, errors, out)
+
+
+def _sweep_numpy(p, geom, indices, box, img=None, errors=None, out=None):
     x0, y0, x1, y1 = box
     color = np.zeros((3, y1 - y0, x1 - x0), np.float32)
     trans = np.ones((y1 - y0, x1 - x0), np.float32)
@@ -259,10 +275,57 @@ def refine(
     image: np.ndarray,
     background: np.ndarray,
     stop: Callable[[], bool] | None = None,
+    *,
+    on_features: Callable[[np.ndarray], None] | None = None,
+    predict: Predictor = network,
 ) -> list[GaussianSplat]:
-    """Return one corrected population, or the input unchanged on timeout."""
+    """Correct once and optionally expose the network inputs in placement order.
+
+    An interrupted pass returns the original shapes without invoking the hook.
+    """
+    result, _ = refine_passes(
+        shapes,
+        image,
+        background,
+        1,
+        stop=stop,
+        on_features=on_features,
+        predict=predict,
+    )
+    return result
+
+
+def _strength(n: int) -> float:
+    """Damp later corrections from the network trained for the first pass."""
+    if n == 1:
+        return 1.0
+    if n == 2:
+        return 0.8
+    return min(0.5, 1.45 / math.sqrt(n))
+
+
+def refine_passes(
+    shapes: list[GaussianSplat],
+    image: np.ndarray,
+    background: np.ndarray,
+    passes: int,
+    *,
+    budget: FitBudget | None = None,
+    stop: Callable[[], bool] | None = None,
+    on_features: Callable[[np.ndarray], None] | None = None,
+    predict: Predictor = network,
+) -> tuple[list[GaussianSplat], list[float]]:
+    """Place no new shapes. Return the last complete fit and per-pass times.
+
+    Keep the parameters in sRGB and in front-to-back order between passes.
+    Abandoning a tile sweep leaves the previous parameters intact.
+    """
+    if type(passes) is not int or passes < 1:
+        raise ValueError("passes must be a positive integer")
+    if budget is not None and stop is not None:
+        raise ValueError("Choose either a time budget or a cancellation callback")
     if not shapes:
-        return shapes
+        return shapes, []
     h, w = image.shape[:2]
     # Greedy placement appends the front-most ellipse last.
     raw = [s.to_raw_splat() for s in reversed(shapes)]
@@ -270,17 +333,29 @@ def refine(
         [[s.x, s.y, s.sx, s.sy, s.theta, s.r, s.g, s.b, s.a] for s in raw], np.float32
     )
     p[:, 5:8] = linear_to_srgb_float32(p[:, 5:8])
-    out = _moments(p, linear_to_srgb_float32(background), image, stop)
-    if out is None:
-        return shapes
-    features, sol = _features(p, out)
+    bg = linear_to_srgb_float32(background)
     model = load_model("refine.f16", (107, 216, 216, 9))
-    step = _SCALE * np.tanh(_proposal(sol) + network(features, model))
-    q = _update(p, step, w, h)
-    if not np.isfinite(q).all():
-        raise FloatingPointError("Non-finite ellipse parameters")
-    q[:, 5:8] = srgb_to_linear_float32(q[:, 5:8])
-    return [
+    durations = []
+    for n in range(1, passes + 1):
+        if budget and budget.stop_pass(durations):
+            break
+        start = time.perf_counter()
+        out = _moments(p, bg, image, budget.stop_pass if budget else stop)
+        if out is None:
+            break
+        features, sol = _features(p, out)
+        step = _SCALE * np.tanh(_proposal(sol) + predict(features, model))
+        step *= _strength(n)
+        p = _update(p, step, w, h)
+        if not np.isfinite(p).all():
+            raise FloatingPointError("Non-finite ellipse parameters")
+        if on_features is not None:
+            on_features(features[::-1].copy())
+        durations.append(time.perf_counter() - start)
+    if not durations:
+        return shapes, []
+    p[:, 5:8] = srgb_to_linear_float32(p[:, 5:8])
+    result = [
         GaussianSplat.from_raw_splat(
             RawSplat(
                 *row,
@@ -290,5 +365,6 @@ def refine(
                 layer=s.layer,
             )
         )
-        for s, row in zip(raw, q, strict=True)
+        for s, row in zip(raw, p, strict=True)
     ][::-1]
+    return result, durations

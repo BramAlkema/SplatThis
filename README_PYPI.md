@@ -61,14 +61,21 @@ splatthis input.jpg --format pptx \
   -o output.pptx
 ```
 
-Use MLX explicitly on an Apple-Silicon Metal session:
+With the optional `splatthis[mlx]` package installed, SplatThis automatically
+uses MLX on Apple M5 Macs when a Metal calculation succeeds. Both the CLI
+and `SplatConverter()` use this default. Iterative fitting falls back to
+Torch and the fast preset falls back to NumPy if MLX is unavailable.
+Use `--device cpu` or `SplatConverter(device="cpu")` to stay on the CPU.
 
 ```bash
-splatthis input.png --optimizer-backend mlx -o output.svg
+splatthis input.png -o automatic.svg
+splatthis input.png --preset fast --device cpu -o cpu.svg
+splatthis input.png --optimizer-backend mlx -o iterative.svg
 ```
 
-If MLX cannot allocate a Metal device, SplatThis warns and falls back to
-Torch before fitting.
+For iterative fitting, `--optimizer-backend auto` tries MLX on other
+supported Apple Silicon Macs too. Use `--optimizer-backend torch` to select
+Torch. A saved run records the actual optimizer in `config.optimizer_backend`.
 
 EPUB is a progressive target: an RGB PNG cover/front page supports Apple Books,
 while the interior retains portable static SVG artwork. Add
@@ -90,20 +97,59 @@ reuse its shapes without fitting again. An earlier run directory containing
 `run_manifest.json` and `final.raw.json` also works as input. Older raw JSON
 alone lacks the canvas dimensions and background.
 
+### Smaller exports
+
+SplatThis shares identical SVG paints, CSS masks and Canvas gradient
+profiles. These changes apply automatically and preserve the original
+sampling precision. Canvas decodes its drawing commands locally. PowerPoint
+keeps native ellipses, and EPUB keeps the full PNG cover. In 0.5.0, SVG,
+SVGZ and EPUB align the ellipses with pixel centres. Saved scene coordinates
+and embedded populations stay unchanged.
+
+```bash
+splatthis photo.jpg --preset fast --splats 2000 --save-json -o photo.svgz
+splatthis photo.json --svg-compact -o small.svg
+splatthis photo.json --format epub --compact -o small.epub
+splatthis photo.json --format all --compact -o small-exports
+```
+
+A `.svgz` filename compresses the SVG with gzip. For local viewers without
+SVGZ support, use `.svg`. When serving SVGZ over HTTP, send
+`Content-Type: image/svg+xml` and `Content-Encoding: gzip`.
+
+Use `--compact` to share similar opacity masks in SVG and EPUB and to select
+eight-bit CSS masks. For a multi-format export, `--svg-compact` and
+`--css-compact` select those options independently. Compact SVG keeps every
+ellipse but omits individual shape IDs. Shared masks can change shading
+slightly and can be slower to draw in some viewers. Both modes support
+`--embed-population`.
+
+The same options work with a saved scene in Python.
+
+```python
+from splatthis import FittedScene
+
+scene = FittedScene.load("photo.json")
+scene.export("small.svgz", "svg", svg_compact=True)
+scene.export("small-exports", "all", svg_compact=True, css_compact=True)
+```
+
 ### CSS-only artwork
 
 Each ellipse is an HTML element painted with CSS. The page needs no
 JavaScript, SVG, Canvas, image files or external requests. Choose any
 combination of these flags with `--format css` or `--format all`.
 
-- `--css-compact` shares matching gradient masks and rounds colour and
+- `--css-compact` rounds colour and
   opacity to 8 bits. Small colour differences are possible.
 - `--css-responsive` scales the artwork to its container width and keeps
   the source aspect ratio.
 - `--css-animate` reveals the splats once in staggered groups. The final
   frame is static. Readers who prefer reduced motion see it immediately.
 
-The EML exporter keeps its separate inline CSS and 285-shape default.
+The EML exporter keeps inline CSS and a 285-shape default. Try
+`--format eml --email-splats 350` for more detail. The exporter checks
+the actual HTML size before writing the message.
 For PPTX, the optional `powerpoint` and `eurooffice` targets adjust gradient
 strength and pixel alignment. EuroOffice also adjusts ellipse bounds and
 may increase the physical page size to compensate for the viewer's fixed
@@ -115,32 +161,48 @@ standard profile for the original slide dimensions and gradient settings.
 | Preset | Shape cap | Refinement |
 | --- | ---: | --- |
 | `instant` | 500 | Placement only |
-| `fast` | 500 | One learned CPU pass |
+| `fast` | 500 | One learned pass by default, more with `--passes` or `--seconds` |
 | `balanced` | 2,000 | 20 updates |
 | `quality` | 4,000 | Up to 500 updates within a soft 20-second budget |
 
-Use `--preset fast` for one CPU refinement pass after placement. For example,
-`splatthis photo.jpg --preset fast --splats 2000 --target powerpoint -o drawing.pptx`
-creates up to 2,000 editable ellipses. In Python, use
-`SplatConverter(single_pass=True, max_splats=2000)`. The two bundled models
-use 291,452 bytes of FP16 weights and run in FP32 with NumPy. No compiler,
-GPU or separate model download is needed.
+Fast mode places the ellipses once. Each pass adjusts their positions,
+sizes, angles, colours and opacity. Use a fixed pass count for repeatable
+results or give the converter time to fit more corrections before export.
+
+```bash
+splatthis photo.jpg --preset fast --splats 2000 --passes 2 -o drawing.svg
+splatthis photo.jpg --preset fast --splats 2000 --seconds 1 -o drawing.svgz
+splatthis photo.jpg --preset fast --splats 2000 --seconds 5 --target powerpoint -o drawing.pptx
+```
+
+`--passes N` implies `--preset fast`. With a time budget, N is a maximum.
+Timed fast mode defaults to a maximum of 64 passes. The deadline is soft,
+and a short budget can reduce the number of shapes or skip refinement.
+In Python, set `SplatConverter(refinement_passes=2, max_splats=2000)`.
+The existing `single_pass=True` option still requests one pass.
+
+The two bundled models
+use 291,452 bytes of FP16 weights. On an M5 with MLX, the GPU evaluates
+the batched correction network. Placement and local image calculations
+stay on the CPU. The full pass can also run with NumPy alone.
 
 Fast mode fits an image up to 768 pixels on its longest edge, then maps the
 ellipses back to the requested canvas. The output keeps the source dimensions
 unless you use `--max-edge`. In a run manifest, `config.fit_size` gives the
 working resolution used for fitting and quality metrics. The `refinement`
-record gives the CPU time and completed pass count. The optimizer update
-count stays at zero. If a time budget interrupts the pass, the converter
-exports the placed shapes without partial adjustments.
+record gives completed passes, per-pass times and `network_backend`. The
+optimizer update count stays at zero. If a pass stops midway, the converter
+exports the last complete result.
 
 Use `--preset fast --stages 20` for the previous 20-update behaviour or
-`--stages 0` for placement alone. An explicit optimizer backend, a non-CPU
-device or a different initializer also selects the previous fast schedule
-unless you specify stages. Iterative presets try MLX when available and
+`--stages 0` for placement alone. Use `--passes` and `--stages` separately.
+Without `--passes`, an explicit optimizer backend, a non-CPU device or a
+different initializer also selects the previous fast schedule unless you
+specify stages. Iterative presets try MLX when available and
 fall back to Torch. Use `-v` or `--artifacts-dir` to check the selected
 method. Explicit stages remove the quality preset's implicit time limit.
-Without a preset or budget, classic placement and Torch remain the defaults.
+Without a preset or budget, SplatThis uses classic placement and selects
+Torch by default outside the M5 family.
 The separate `--profile` option controls iterative optimization settings.
 
 ```bash

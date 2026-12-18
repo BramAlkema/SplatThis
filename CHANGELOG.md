@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.5.0
+
+- Add `--passes N` and `SplatConverter(refinement_passes=N)` to refine
+  the same ellipses repeatedly with the bundled correction network. Keep
+  one pass for untimed `--preset fast`. With `--preset fast --seconds S`,
+  estimate how many complete passes fit before export, up to 64 by default.
+  Record the pass limit, completed passes and individual timings.
+- Align regular and compact SVG ellipses to pixel centres, including SVGZ
+  and the SVG inside an EPUB. Preserve scene coordinates, background and
+  embedded populations. See the [developer recipe](docs/refinement.md).
+
+- Defer Torch startup for fast exports and reuse matching preview renders.
+  Reduce per-ellipse validation and DrawingML formatting overhead.
+- Add optional local Rust kernels for placement input sampling, candidate
+  scoring and both compositing passes in the fast preset.
+  Keep the NumPy reference implementation in the portable distribution.
+
+- Select MLX automatically on Apple M5 for iterative fitting and the fast
+  preset's correction network when Metal is usable. Keep explicit CPU
+  selection and record the selected backend in the run manifest.
+- Match the classic fitting background across optimizers and refresh MLX
+  tile membership before scoring moving ellipses at stage boundaries.
+
+- Reuse identical SVG paints and CSS masks. Add gzip output for `.svgz`
+  and support population recovery, browser capture and EPUB input for SVGZ.
+- Pack Canvas geometry and share gradient tables without changing the
+  drawing commands. Keep a plain numeric fallback for oversized records.
+- Add `--compact` for opt-in SVG, EPUB and CSS approximations, and
+  `--svg-compact` to control SVG and EPUB together.
+- Reduce scene JSON, email HTML and editable slide sizes. Keep the 285-shape
+  email default and enforce the HTML size check for larger requests.
+- Add a reproducible opacity quantization experiment to the checkout.
+  The bundled neural network weights stay unchanged.
+
 ## 0.4.0
 
 - Use one learned CPU correction for `--preset fast`. Fit large photos at

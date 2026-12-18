@@ -7,3 +7,15 @@ exclude tests/test_corpus_gallery.py
 recursive-include tests/assets *.png
 recursive-include src/splatthis/templates *.xml
 recursive-include src/splatthis/data *.f32 *.f16 *.json
+include docs/compression-0.4.1.md docs/opacity-0.4.1.json tools/train_opacity.py
+include tools/budget_controller.py tools/train_budget_controller.py tools/benchmark_budget.py
+include tools/svgz_budget_model.json docs/budget-controller.md
+include docs/ellipse-value.md tools/ellipse_dataset.py tools/ellipse_labels.py
+include tools/ellipse_value.py tools/train_ellipse_value.py tools/benchmark_ellipse_value.py
+include docs/early-placement.md tools/early_placement.py tools/train_placement.py tools/benchmark_placement.py
+include docs/joint-svgz.md tools/joint_data.py tools/joint_svgz.py tools/train_joint.py tools/benchmark_joint.py
+include docs/reuse-svgz.md tools/reuse_svgz.py tools/train_reuse.py tools/benchmark_reuse.py
+include docs/ellipse-styles.md tools/ellipse_styles.py tools/train_styles.py tools/style_export.py tools/benchmark_styles.py
+include native/fit.rs native/patches.rs native/sweep.rs tools/build_native.py
+include tools/benchmark_fast_placement.py docs/native-scoring.md
+include docs/refinement.md tools/benchmark_refinement.py

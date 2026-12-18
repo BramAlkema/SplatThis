@@ -10,6 +10,7 @@ from typing import List, Optional, Tuple
 
 from PIL import Image
 
+from . import hardware
 from ._version import __version__
 from .converter import PNG2SVGConverter
 from .pptx_export import PPTX_TARGETS
@@ -21,6 +22,7 @@ PRESETS = {
     "balanced": (2000, [20]),
     "quality": (4000, [500]),
 }
+TIMED_FAST_PASSES = 64
 
 
 def _positive_int(value: str) -> int:
@@ -67,7 +69,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "input", type=Path, help="PNG, JPEG, saved scene JSON or run directory"
     )
-    parser.add_argument("-o", "--output", type=Path, help="output artifact path")
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        help="output artifact path (.svgz writes gzip-compressed SVG)",
+    )
     parser.add_argument(
         "--format",
         choices=[*OUTPUT_SUFFIXES, "all"],
@@ -77,6 +84,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--target",
         choices=PPTX_TARGETS,
         help="PPTX gradient calibration (implies --format pptx)",
+    )
+    parser.add_argument(
+        "--compact",
+        action="store_true",
+        help="use compact masks in SVG, EPUB and CSS (small shading differences possible)",
+    )
+    parser.add_argument(
+        "--svg-compact",
+        action="store_true",
+        help="share approximate opacity masks in SVG and EPUB",
     )
     parser.add_argument(
         "--css-compact",
@@ -96,7 +113,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--preset",
         choices=PRESETS,
-        help="fast runs one learned CPU correction, instant does placement only, balanced and quality use iterative optimization",
+        help="fast uses learned corrections, instant does placement only, balanced and quality use iterative optimization",
+    )
+    parser.add_argument(
+        "--passes",
+        type=_positive_int,
+        help=f"learned correction passes (implies fast, default 1 or up to {TIMED_FAST_PASSES} with --preset fast --seconds)",
     )
     parser.add_argument(
         "--seconds",
@@ -121,11 +143,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--profile",
         choices=["fast", "balanced", "max-fidelity"],
     )
-    parser.add_argument("--device", help="Torch device: cpu, cuda, or mps")
+    parser.add_argument(
+        "--device",
+        help="Torch device (cpu, cuda or mps). Use cpu to disable automatic MLX selection.",
+    )
     parser.add_argument(
         "--optimizer-backend",
         choices=["auto", "torch", "mlx"],
-        help="optimizer backend; MLX requires the optional mlx extra and Apple Metal",
+        help="M5 uses MLX automatically when available. With fast, an explicit backend selects iterative updates unless --passes is set.",
     )
     parser.add_argument("--seed", type=int)
     parser.add_argument("--artifacts-dir", type=Path)
@@ -182,7 +207,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _fit(args, output, options):
-    preset = args.preset or ("quality" if args.seconds is not None else None)
+    preset = args.preset
+    if preset is None:
+        if args.passes is not None:
+            preset = "fast"
+        elif args.seconds is not None:
+            preset = "quality"
     if preset:
         limit, steps = PRESETS[preset]
         initializer = args.initializer or "learned"
@@ -191,29 +221,42 @@ def _fit(args, output, options):
     else:
         limit, steps = 2000, [200, 150, 100, 50]
         initializer = args.initializer or "classic"
-    # Explicit optimizer options retain the former fast schedule. An explicit
-    # zero still means placement only, just as it does for other presets.
-    single_pass = (
+    # An explicit backend retains the former fast schedule unless the caller
+    # asks for learned passes. Explicit --stages 0 still means placement only.
+    learned_passes = (
         preset == "fast"
         and initializer == "learned"
         and args.stages is None
-        and args.optimizer_backend is None
+        and (args.optimizer_backend is None or args.passes is not None)
         and args.device in (None, "cpu")
     )
-    if preset == "fast" and not single_pass:
+    if args.passes is not None and not learned_passes:
+        raise ValueError(
+            "--passes requires fast learned placement without --stages or a non-CPU Torch device"
+        )
+    if preset == "fast" and not learned_passes:
         steps = [20]
-    backend = args.optimizer_backend or (
-        "auto" if preset and args.device is None else "torch"
-    )
+    passes = None
+    if learned_passes:
+        passes = args.passes or (TIMED_FAST_PASSES if args.seconds is not None else 1)
+    backend = args.optimizer_backend
+    if (
+        preset
+        and backend is None
+        and args.device is None
+        and (args.stages or steps) != [0]
+        and hardware.apple_chip()
+    ):
+        backend = "auto"
     target_size = _target_size(args.input, args.max_edge)
     converter = PNG2SVGConverter(
         max_splats=args.splats or limit,
         initializer=initializer,
-        single_pass=single_pass,
+        refinement_passes=passes,
         stages=args.stages or steps,
         target_size=target_size,
         quality_profile=args.profile or "max-fidelity",
-        device=args.device or "cpu",
+        device=args.device,
         optimizer_backend=backend,
         seed=args.seed or 0,
         blend_mode="alpha-over",
@@ -239,6 +282,7 @@ def _reexport(args, output, options):
             v is not None
             for v in (
                 args.splats,
+                args.passes,
                 args.stages,
                 args.initializer,
                 args.profile,
@@ -290,6 +334,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     suffix = ".exports" if args.format == "all" else OUTPUT_SUFFIXES[args.format]
     output = args.output or args.input.with_suffix(suffix)
     try:
+        if args.compact:
+            if args.format not in {"all", "svg", "epub", "css"}:
+                raise ValueError("--compact applies to SVG, EPUB, CSS or all formats")
+            args.svg_compact |= args.format in {"svg", "epub", "all"}
+            args.css_compact |= args.format in {"css", "all"}
         if args.format == "all" and output.exists() and not output.is_dir():
             raise ValueError("--format all needs a directory for -o")
         if args.capture and args.format not in {"svg", "css", "canvas", "pptx"}:
@@ -332,6 +381,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         options = dict(
             output_format=args.format,
             target=args.target,
+            svg_compact=args.svg_compact,
             css_compact=args.css_compact,
             css_responsive=args.css_responsive,
             css_animate=args.css_animate,

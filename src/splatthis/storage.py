@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import os
 import stat
 import tempfile
@@ -35,3 +36,22 @@ def atomic_write_text(
 ) -> None:
     with atomic_output_path(output_path) as temporary:
         temporary.write_text(content, encoding=encoding)
+
+
+def write_svg_text(output_path: str | Path, content: str) -> None:
+    """Write plain SVG or reproducible gzip according to the final suffix."""
+    if Path(output_path).suffix.lower() == ".svgz":
+        with atomic_output_path(output_path) as temporary:
+            temporary.write_bytes(
+                gzip.compress(content.encode("utf-8"), compresslevel=9, mtime=0)
+            )
+    else:
+        atomic_write_text(output_path, content)
+
+
+def read_svg_bytes(path: str | Path) -> bytes:
+    source = Path(path)
+    if source.suffix.lower() == ".svgz":
+        with gzip.open(source, "rb") as stream:
+            return stream.read()
+    return source.read_bytes()

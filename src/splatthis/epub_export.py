@@ -18,7 +18,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
-from .storage import atomic_output_path
+from .storage import atomic_output_path, read_svg_bytes
 
 _EPUB_MIMETYPE = b"application/epub+zip"
 _MODIFIED_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
@@ -322,7 +322,7 @@ def _splat_cover_png(
     from PIL import Image
 
     from .io import linear_to_srgb
-    from .renderer import render_splats_numpy
+    from .preview import render_splats_numpy
 
     rendered = render_splats_numpy(
         splats,
@@ -400,7 +400,7 @@ def save_svg_file_as_epub(
     **options: object,
 ) -> Path:
     """Wrap an existing SplatThis SVG in a fixed-layout EPUB package."""
-    svg = Path(svg_path).read_bytes()
+    svg = read_svg_bytes(svg_path)
     root = _validate_svg(svg)
     width, height = _svg_size(root)
     cover = Path(cover_image_path).read_bytes()
@@ -423,6 +423,7 @@ def save_epub_with_splats(
     k_sigma: float = 2.5,
     background_linear_rgb: object | None = None,
     embed_population: bool = False,
+    svg_compact: bool = False,
     **options: object,
 ) -> Path:
     """Generate the normal SplatThis SVG and package it directly as EPUB."""
@@ -435,6 +436,7 @@ def save_epub_with_splats(
         k_sigma=k_sigma,
         background_linear_rgb=background_linear_rgb,
         embed_population=embed_population,
+        svg_compact=svg_compact,
     )
     cover = _splat_cover_png(splats, width, height, background_linear_rgb)
     return write_svg_epub(

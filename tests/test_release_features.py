@@ -46,7 +46,12 @@ def test_compact_css_reuses_masks_and_resizes_without_runtime():
     compact = generate_css_splat_html(
         shapes, 100, 80, compact=True, responsive=True, animate=True
     )
-    assert len(compact) < len(base) * 0.5
+    # Both modes share identical masks now. Independent ceilings also catch
+    # a regression that increases the size of both outputs together.
+    assert len(compact) < 5100
+    assert len(compact) < len(base) < 6400
+    assert base.count("mask-image:radial-gradient(") == 1
+    assert "color(srgb-linear" in base and "color(srgb-linear" not in compact
     assert compact.count('class="splat m0"') == len(shapes)
     assert compact.count("mask-image:radial-gradient(closest-side,") == 1
     assert "aspect-ratio:100/80" in compact and "left:25%;top:25%;" in compact
@@ -253,7 +258,11 @@ def test_torch_stops_mid_stage(tmp_path, monkeypatch):
 
     monkeypatch.setattr(FitBudget, "stop_refinement", stop)
     converter = SplatConverter(
-        initializer="learned", max_splats=8, stages=[10, 10], target_size=(32, 32)
+        initializer="learned",
+        max_splats=8,
+        stages=[10, 10],
+        target_size=(32, 32),
+        optimizer_backend="torch",
     )
     converter.convert(
         str(SOURCE), str(tmp_path / "out.svg"), artifacts_dir=str(tmp_path), seconds=30

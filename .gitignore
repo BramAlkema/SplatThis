@@ -19,3 +19,6 @@ tmp/
 !docs/corpus/fast/*/*.svg
 *.raw.json
 run_manifest.json
+/src/splatthis/_fit.dylib
+/src/splatthis/_fit.so
+/src/splatthis/_fit.dll

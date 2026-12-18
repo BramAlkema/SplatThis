@@ -5,6 +5,7 @@ Streamlined splat representation optimized for PNG→SVG conversion.
 """
 
 import logging
+import math
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional, Tuple
 
@@ -54,10 +55,6 @@ class RawSplat:
         self.sx = float(self.sx)
         self.sy = float(self.sy)
         self.theta = float(self.theta)
-        self.r = float(self.r)
-        self.g = float(self.g)
-        self.b = float(self.b)
-        self.a = float(self.a)
         self.importance = float(self.importance)
         if self.score is not None:
             self.score = float(self.score)
@@ -71,13 +68,13 @@ class RawSplat:
             raise ValueError(f"sx must be >= {MIN_SCALE}, got {self.sx}")
         if self.sy < MIN_SCALE:
             raise ValueError(f"sy must be >= {MIN_SCALE}, got {self.sy}")
-        if not np.isfinite(self.theta):
+        if not math.isfinite(self.theta):
             raise ValueError(f"theta must be finite, got {self.theta}")
 
-        self.r = float(np.clip(self.r, 0.0, 1.0))
-        self.g = float(np.clip(self.g, 0.0, 1.0))
-        self.b = float(np.clip(self.b, 0.0, 1.0))
-        self.a = float(np.clip(self.a, 0.0, 1.0))
+        self.r = min(max(float(self.r), 0.0), 1.0)
+        self.g = min(max(float(self.g), 0.0), 1.0)
+        self.b = min(max(float(self.b), 0.0), 1.0)
+        self.a = min(max(float(self.a), 0.0), 1.0)
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize raw splat for JSON output."""
@@ -190,8 +187,18 @@ class GaussianSplat:
         if not (0 <= self.alpha <= 1):
             raise ValueError(f"alpha must be in [0,1], got {self.alpha}")
 
-        # Check positive definiteness
-        if not is_positive_definite(self.sigma):
+        # A strict shifted 2x2 determinant certifies positive definiteness.
+        # Keep the original eigensolver near the tolerance and for unusual inputs.
+        a = float(self.sigma[0, 0]) - 2e-8
+        d = float(self.sigma[1, 1]) - 2e-8
+        b, c = float(self.sigma[0, 1]), float(self.sigma[1, 0])
+        certified = (
+            a > 0
+            and d > 0
+            and math.isfinite(a + b + c + d)
+            and a * d > max(abs(b), abs(c)) ** 2
+        )
+        if not certified and not is_positive_definite(self.sigma):
             logger.warning("Covariance matrix is not positive definite, clamping")
             self.sigma = clamp_positive_definite(self.sigma)
 
@@ -355,9 +362,9 @@ class GaussianSplat:
         sigma = rotation @ scales_sq @ rotation.T
 
         splat = cls(
-            mu=np.array([raw.x, raw.y], dtype=np.float32),
-            sigma=sigma.astype(np.float32),
-            color=np.array([raw.r, raw.g, raw.b], dtype=np.float32),
+            mu=[raw.x, raw.y],
+            sigma=sigma,
+            color=[raw.r, raw.g, raw.b],
             alpha=float(raw.a),
             importance=float(raw.importance),
             layer=raw.layer,

@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import statistics
+import tempfile
 import threading
 import time
 import xml.etree.ElementTree as ET
@@ -27,7 +28,7 @@ from numpy.typing import NDArray
 from PIL import Image
 
 from .color import linear_to_srgb, srgb_to_linear
-from .storage import atomic_output_path
+from .storage import atomic_output_path, read_svg_bytes
 
 DEFAULT_CHROME_EXECUTABLE = Path(
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -96,7 +97,12 @@ def read_svg_pixel_size(svg_path: Path) -> tuple[int, int]:
     intentionally rejected because their result depends on a containing page.
     """
 
-    root = next(ET.iterparse(svg_path, events=("start",)))[1]
+    if svg_path.suffix.lower() == ".svgz":
+        root = next(ET.iterparse(BytesIO(read_svg_bytes(svg_path)), events=("start",)))[
+            1
+        ]
+    else:
+        root = next(ET.iterparse(svg_path, events=("start",)))[1]
     if root.tag.rsplit("}", 1)[-1].lower() != "svg":
         raise ValueError(f"not an SVG root element: {svg_path}")
     width = root.get("width")
@@ -440,6 +446,15 @@ class PlaywrightSvgRenderer:
             raise ValueError("capture dimensions must be positive")
         if repeats < 1:
             raise ValueError("repeats must be at least 1")
+        # A local file URL cannot carry HTTP Content-Encoding. Keep the
+        # original .svgz path and digest in the caller's capture report.
+        if svg_path.suffix.lower() == ".svgz":
+            with tempfile.TemporaryDirectory() as folder:
+                unpacked = Path(folder) / "artwork.svg"
+                unpacked.write_bytes(read_svg_bytes(svg_path))
+                return self._capture_payloads(
+                    unpacked, width=width, height=height, repeats=repeats
+                )
         svg_path = svg_path.resolve()
         if not svg_path.is_file():
             raise FileNotFoundError(svg_path)

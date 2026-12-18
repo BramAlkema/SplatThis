@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import math
 from html import escape as escape_html
 from typing import Any, Dict, List, Optional
@@ -113,7 +115,7 @@ def generate_css_splat_html(
     def length(value: float, extent: int) -> str:
         if responsive:
             return f"{100 * value / extent:.5f}".rstrip("0").rstrip(".") + "%"
-        return f"{value:.2f}px"
+        return f"{value:.2f}".rstrip("0").rstrip(".") + "px"
 
     def _splat_element(splat: GaussianSplat, index: int) -> str:
         eigenvals, eigenvecs = splat.eigendecomposition()
@@ -167,10 +169,13 @@ def generate_css_splat_html(
             # is a measured quality cost, not a free substitution. Every stop
             # carries the same rgb and varies only alpha, which is what keeps
             # the interpolation from running toward black.
+            # All the stops are evenly spaced. Omitting their positions
+            # keeps the same gradient and saves space in each inline style.
             stops = ",".join(
                 f"rgba({channels[0]},{channels[1]},{channels[2]},"
-                f"{float(opacity):.3f}) {float(offset) * 100.0:.0f}%"
-                for offset, opacity in zip(offsets, opacities)
+                + (f"{opacity:.3f}".rstrip("0").rstrip(".").removeprefix("0") or "0")
+                + ")"
+                for opacity in opacities
             )
             # Laid out by margins in normal flow, not by absolute position.
             # Gmail strips position, left, top and transform from inline
@@ -202,39 +207,26 @@ def generate_css_splat_html(
                 f"width:{width_px:.0f}px;height:{height_px:.0f}px;"
                 f"margin:{margin_top:.0f}px 0 0 {left:.0f}px;"
                 f"{rotate}"
-                # Size stated explicitly, as in the standard recipe. Omitting
-                # it defaults to farthest-corner, which is sqrt(2) larger and
-                # would show up as a recipe win that is really a size change.
-                f"background:radial-gradient(ellipse 50% 50% at center,{stops})"
+                # On a centred ellipse closest-side is exactly 50% 50%.
+                f"background:radial-gradient(closest-side,{stops})"
             )
             return f'<div style="{style}"></div>'
 
-        geometry = (
-            f"left:{length(cx, width)};top:{length(cy, height)};"
-            f"width:{length(2 * rx, width)};height:{length(2 * ry, height)};"
-        )
+        # Exact masks retain the original four-decimal alpha samples.
+        # Compact mode alone quantizes the fill and mask to eight bits.
         if compact:
-            # CSS distributes unpositioned stops uniformly. Keep all samples
-            # to preserve the falloff at the edges of overlapping ellipses.
             stops = ",".join(f"#000000{round(float(v) * 255):02x}" for v in opacities)
-            mask_id = masks.setdefault(stops, len(masks))
-            return (
-                f'<i class="splat m{mask_id}" style="{geometry}'
-                f'--r:{rotation:.2f}deg;background:{fill}"></i>'
-            )
-
-        mask_stops = ",".join(
-            f"rgba(0,0,0,{float(opacity):.4f}) {float(offset) * 100.0:.2f}%"
-            for offset, opacity in zip(offsets, opacities)
+        else:
+            stops = ",".join(f"rgba(0,0,0,{v:.4f})" for v in opacities)
+        mask_id = masks.setdefault(stops, len(masks))
+        angle = f"{rotation:.2f}".rstrip("0").rstrip(".")
+        identifier = "" if compact else f' data-splat="{index}"'
+        return (
+            f'<i class="splat m{mask_id}"{identifier} style="'
+            f"left:{length(cx, width)};top:{length(cy, height)};"
+            f"--w:{length(2 * rx, width)};--h:{length(2 * ry, height)};"
+            f'--r:{angle}deg;color:{fill}"></i>'
         )
-        style = (
-            f"{geometry}"
-            f"transform:translate(-50%,-50%) rotate({rotation:.2f}deg);"
-            f"background:{fill};"
-            f"mask-image:radial-gradient(ellipse 50% 50% at center,{mask_stops});"
-            "mask-mode:alpha;mask-repeat:no-repeat"
-        )
-        return f'<i class="splat" data-splat="{index}" style="{style}"></i>'
 
     plane_names = ("background", "midground", "foreground")
     planes: Dict[str, List[str]] = {name: [] for name in plane_names}
@@ -271,14 +263,14 @@ def generate_css_splat_html(
                 f"#scene{{width:100%;height:auto;aspect-ratio:{width}/{height}}}",
             ]
         )
-    if compact:
-        css_lines.append(
-            ".splat{transform:translate(-50%,-50%) rotate(var(--r));mask-repeat:no-repeat}"
-        )
-        css_lines.extend(
-            f".m{i}{{mask-image:radial-gradient(closest-side,{stops})}}"
-            for stops, i in masks.items()
-        )
+    css_lines.append(
+        ".splat{width:var(--w);height:var(--h);background:currentColor;"
+        "transform:translate(-50%,-50%) rotate(var(--r));mask-repeat:no-repeat;mask-mode:alpha}"
+    )
+    css_lines.extend(
+        f".m{i}{{mask-image:radial-gradient(closest-side,{stops})}}"
+        for stops, i in masks.items()
+    )
     if animate:
         # A finite reveal leaves the original composition and paint order
         # intact. Browsers without animation support see the final frame.
@@ -382,6 +374,62 @@ def generate_css_splat_html(
     )
 
 
+def _canvas_payload(planes: list[dict]) -> str:
+    """Encode existing rounded Canvas records without changing draw parameters."""
+    literal = json.dumps(planes, separators=(",", ":"), allow_nan=False)
+    profiles: dict[tuple[tuple[float, float], ...], int] = {}
+    records = []
+    layout = []
+    for plane in planes:
+        layout.append([plane["name"], plane["depth"], len(plane["splats"])])
+        for record in plane["splats"]:
+            # Coordinates have four decimal places, angles have six.
+            coords = [round(v * 10000) for v in record[:4]]
+            coords.append(round(record[4] * 1000000))
+            stops = tuple(tuple(s) for s in record[8])
+            profile = profiles.setdefault(stops, len(profiles))
+            records.append((coords, bytes(record[5:8]), profile))
+    if not records or len(profiles) > 65536:
+        return literal
+    # Signed little-endian integers. Use an extra byte on large canvases.
+    limit = max(abs(v) for coords, _, _ in records for v in coords)
+    if limit >= 2**31:
+        return literal
+    size = 3 if limit < 2**23 else 4
+    index_size = 1 if len(profiles) <= 256 else 2
+    data = bytearray()
+    for coords, rgb, profile in records:
+        for value in coords:
+            data.extend(value.to_bytes(size, "little", signed=True))
+        data.extend(rgb)
+        data.extend(profile.to_bytes(index_size, "little"))
+    encoded = base64.b64encode(data).decode("ascii")
+    tables = json.dumps([list(profiles), layout], separators=(",", ":"))
+    # Decode synchronously before drawing so file://, browser capture and
+    # parallax all see the same full set of planes on the first frame.
+    packed = f"""(() => {{
+    const [gradients,layout]={tables}, data=atob("{encoded}");
+    const size={size}, indexSize={index_size};
+    let pos=0;
+    const byte=()=>data.charCodeAt(pos++);
+    function read() {{
+      const value=byte() | byte()<<8 | byte()<<16;
+      return size===3 ? (value<<8)>>8 : value | byte()<<24;
+    }}
+    return layout.map(([name,depth,count])=>{{
+      const splats=[];
+      for(let i=0;i<count;i++){{
+        const shape=[read()/1e4,read()/1e4,read()/1e4,read()/1e4,read()/1e6,byte(),byte(),byte()];
+        const index=indexSize===1 ? byte() : byte() | byte()<<8;
+        shape.push(gradients[index]);
+        splats.push(shape);
+      }}
+      return {{name,depth,splats}};
+    }});
+  }})()"""
+    return packed if len(packed) < len(literal) else literal
+
+
 def generate_native_canvas_html(
     splats: List[GaussianSplat],
     width: int,
@@ -399,8 +447,6 @@ def generate_native_canvas_html(
     gradient interpolation, antialiasing, and source-over compositing. Optional
     parallax uses three pre-rendered Canvas planes.
     """
-
-    import json
 
     if int(width) <= 0 or int(height) <= 0:
         raise ValueError("Canvas width and height must be positive integers")
@@ -504,7 +550,7 @@ def generate_native_canvas_html(
             }
         ]
 
-    plane_json = json.dumps(planes, separators=(",", ":"))
+    plane_json = _canvas_payload(planes)
     js = (
         r"""
 (() => {

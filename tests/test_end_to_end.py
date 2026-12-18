@@ -47,4 +47,7 @@ def test_real_conversion_preserves_quality_and_svg_contract(tmp_path):
     ellipses = root.findall(f".//{namespace}ellipse")
     gradients = root.findall(f".//{namespace}radialGradient")
     assert len(ellipses) == manifest["final_splat_count"]
-    assert len(gradients) == len(ellipses)
+    # Several ellipses may reference a single identical paint.
+    fills = {f"url(#{g.attrib['id']})" for g in gradients}
+    assert len(fills) == len(gradients)
+    assert {e.attrib["fill"] for e in ellipses} == fills

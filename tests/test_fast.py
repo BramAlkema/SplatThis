@@ -44,6 +44,8 @@ def test_fast_cpu_pass_preserves_order_and_improves_fit(tmp_path, monkeypatch):
                 str(SOURCE),
                 "--preset",
                 "fast",
+                "--device",
+                "cpu",
                 "--css-compact",
                 "--save-json",
                 "--artifacts-dir",

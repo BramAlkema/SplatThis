@@ -178,9 +178,8 @@ def load_population(path: str) -> List[GaussianSplat]:
     recognized by suffix. The canonical ``*.raw.json`` written by
     ``--save-json`` and artifact directories remains the plain-data path.
     """
-    from pathlib import Path as _Path
-
     from .io import load_splats_json
+    from .storage import read_svg_bytes
 
     lowered = str(path).lower()
     if lowered.endswith(".epub"):
@@ -189,7 +188,7 @@ def load_population(path: str) -> List[GaussianSplat]:
         return population_from_pptx(path)
     if lowered.endswith(".png"):
         return population_from_png(path)
-    text = _Path(path).read_text(encoding="utf-8", errors="ignore")
+    text = read_svg_bytes(path).decode("utf-8", errors="ignore")
     if "<splatthis:population" in text:
         return population_from_svg(text)
     if SVG_NAMESPACE in text[:2048]:

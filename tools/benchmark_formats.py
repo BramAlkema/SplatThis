@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def verify(fmt: str, file: Path, count: int) -> None:
     data = file.read_bytes()
+    if file.suffix == ".svgz":
+        data = gzip.decompress(data)
     if fmt in ("pptx", "epub"):
         with ZipFile(file) as package:
             assert package.testzip() is None
@@ -62,11 +64,16 @@ def benchmark(source: Path, args: argparse.Namespace) -> dict:
     converter = SplatConverter(
         max_splats=args.splats,
         initializer="learned",
+        single_pass=args.single_pass,
         stages=[args.updates],
         optimizer_backend=args.backend,
         seed=0,
     )
-    if args.updates and converter.optimizer_backend != args.backend:
+    if (
+        args.updates
+        and args.backend in ("torch", "mlx")
+        and converter.optimizer_backend != args.backend
+    ):
         raise RuntimeError(
             f"Requested {args.backend}, got {converter.optimizer_backend}"
         )
@@ -77,29 +84,51 @@ def benchmark(source: Path, args: argparse.Namespace) -> dict:
     fit_seconds = perf_counter() - start
     scene = FittedScene.load(run)
     meta = json.loads((run / "run_manifest.json").read_text())
+    if (
+        args.single_pass
+        and args.backend == "mlx"
+        and meta["refinement"]["network_backend"] != "mlx"
+    ):
+        raise RuntimeError("Requested MLX inference but no MLX GPU was used")
     row = {
         "image": source.stem,
         "splats": len(scene.splats),
-        "backend": meta["config"]["optimizer_backend"],
+        "backend": meta["refinement"]["backend"]
+        if args.single_pass
+        else meta["config"]["optimizer_backend"],
         "updates": sum(s["iterations"] for s in meta["stages"]),
         "internal_ssim_srgb": meta["internal_metrics"]["ssim_srgb"],
         "fit_with_diagnostics_and_svg_s": fit_seconds,
         "exports": {},
     }
-    jobs = [(fmt, path, {}) for fmt, path in output_files(run).items()]
-    jobs.append(("css", run / "compact.html", {"css_compact": True}))
+    jobs = [(fmt, fmt, path, {}) for fmt, path in output_files(run).items()]
+    jobs.extend(
+        [
+            (
+                "css_compact",
+                "css",
+                run / "compact.html",
+                {"css_compact": True, "css_responsive": True},
+            ),
+            ("svgz", "svg", run / "artwork.svgz", {}),
+            ("svg_compact", "svg", run / "compact.svg", {"svg_compact": True}),
+            ("svgz_compact", "svg", run / "compact.svgz", {"svg_compact": True}),
+            ("epub_compact", "epub", run / "compact.epub", {"svg_compact": True}),
+        ]
+    )
     for target in ("powerpoint", "eurooffice"):
-        jobs.append(("pptx", run / (target + ".pptx"), {"target": target}))
-    for fmt, path, options in jobs:
-        label = options.get("target") or ("css_compact" if options else fmt)
+        jobs.append((target, "pptx", run / (target + ".pptx"), {"target": target}))
+    for label, fmt, path, options in jobs:
         start = perf_counter()
         scene.export(path, fmt, **options)
         elapsed = perf_counter() - start
         verify(fmt, path, len(scene.splats))
         entry = {"bytes": path.stat().st_size, "export_s": elapsed}
-        if fmt == "css":
+        if fmt in ("css", "canvas"):
             entry["gzip_bytes"] = len(gzip.compress(path.read_bytes(), mtime=0))
         row["exports"][label] = entry
+    scene.save(run / "artwork.json")
+    row["exports"]["scene_json"] = {"bytes": (run / "artwork.json").stat().st_size}
     return row
 
 
@@ -107,10 +136,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=ROOT / "docs/corpus/src")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--backend", choices=("torch", "mlx"), default="torch")
+    parser.add_argument(
+        "--backend",
+        choices=("auto", "torch", "mlx"),
+        help="Default follows the converter. Use torch for a CPU baseline.",
+    )
     parser.add_argument("--splats", type=int, default=500)
     parser.add_argument("--updates", type=int, default=0)
+    parser.add_argument(
+        "--single-pass", action="store_true", help="fit with the fast preset"
+    )
     args = parser.parse_args()
+    if args.single_pass and args.updates:
+        parser.error("--single-pass uses no iterative updates")
     sources = sorted(args.source.glob("*.png"))
     if not sources:
         parser.error("No PNG files in the source directory")
